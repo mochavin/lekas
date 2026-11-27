@@ -1,0 +1,139 @@
+package app.lekas.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.CalendarToday
+import androidx.compose.material.icons.outlined.NotificationsNone
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Repeat
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.SwipeToDismissBox
+import androidx.compose.material3.SwipeToDismissBoxValue
+import androidx.compose.material3.Text
+import androidx.compose.material3.rememberSwipeToDismissBoxState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import app.lekas.data.Task
+import app.lekas.domain.Format
+import app.lekas.domain.TaskLists
+import app.lekas.ui.theme.Lekas
+import kotlinx.coroutines.delay
+import java.time.Instant
+import java.time.LocalDate
+import java.time.LocalTime
+import java.time.ZoneId
+
+@Composable
+fun TaskRow(
+    task: Task,
+    today: LocalDate,
+    now: LocalTime,
+    timeOnly: Boolean,
+    onCheck: () -> Unit,
+    onClick: () -> Unit,
+    onSwipeRight: (() -> Unit)? = null,
+    onSwipeLeft: (() -> Unit)? = null,
+) {
+    val c = Lekas.colors
+    var checking by remember(task.id, task.date) { mutableStateOf(false) }
+    val check by rememberUpdatedState(onCheck)
+    LaunchedEffect(checking) {
+        if (checking) { delay(350); check() }
+    }
+    val done = task.done || checking
+
+    val content: @Composable () -> Unit = {
+        Row(
+            Modifier.fillMaxWidth().background(c.bg).clickable(enabled = !task.done, onClick = onClick)
+                .padding(start = 10.dp, end = 18.dp),
+            verticalAlignment = Alignment.Top,
+        ) {
+            CheckCircle(done, onClick = { if (task.done) onCheck() else checking = true }, modifier = Modifier.padding(top = 2.dp))
+            Column(Modifier.weight(1f).padding(top = 11.dp, bottom = 11.dp, start = 2.dp)) {
+                Text(
+                    task.title, fontSize = 15.sp, lineHeight = 20.sp,
+                    color = if (done) c.muted else c.ink,
+                    textDecoration = if (done) TextDecoration.LineThrough else null,
+                )
+                Meta(task, today, now, timeOnly)
+            }
+        }
+    }
+
+    Column {
+        if (onSwipeRight != null && onSwipeLeft != null && !task.done) {
+            val right by rememberUpdatedState(onSwipeRight)
+            val left by rememberUpdatedState(onSwipeLeft)
+            val state = rememberSwipeToDismissBoxState(positionalThreshold = { it * 0.35f })
+            LaunchedEffect(state.currentValue) {
+                when (state.currentValue) {
+                    SwipeToDismissBoxValue.StartToEnd -> { right(); state.snapTo(SwipeToDismissBoxValue.Settled) }
+                    SwipeToDismissBoxValue.EndToStart -> { left(); state.snapTo(SwipeToDismissBoxValue.Settled) }
+                    SwipeToDismissBoxValue.Settled -> Unit
+                }
+            }
+            SwipeToDismissBox(
+                state = state,
+                backgroundContent = {
+                    val toLeft = state.dismissDirection == SwipeToDismissBoxValue.EndToStart
+                    Box(
+                        Modifier.fillMaxSize().background(if (toLeft) c.over else c.accent).padding(horizontal = 22.dp),
+                        contentAlignment = if (toLeft) Alignment.CenterEnd else Alignment.CenterStart,
+                    ) {
+                        Text(if (toLeft) "Hapus" else "Besok", color = c.bg, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold)
+                    }
+                },
+            ) { content() }
+        } else content()
+        HorizontalDivider(color = c.line)
+    }
+}
+
+@Composable
+private fun Meta(task: Task, today: LocalDate, now: LocalTime, timeOnly: Boolean) {
+    val c = Lekas.colors
+    if (task.done) {
+        val at = task.doneAt?.let { Instant.ofEpochMilli(it).atZone(ZoneId.systemDefault()).toLocalTime() }
+        Row(Modifier.padding(top = 3.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            if (at != null) MetaItem(Icons.Rounded.Check, "Selesai ${Format.hm(at)}", c.muted)
+            if (task.date != null) MetaItem(Icons.Outlined.CalendarToday, Format.dateLabel(task.date, task.time, today), c.muted)
+        }
+        return
+    }
+    val label = Format.dateLabel(task.date, task.time, today, timeOnly)
+    val hasRemind = task.time != null && task.remindMinutes != null
+    if (label.isEmpty() && task.repeat == null && !hasRemind) return
+    val dateColor = when {
+        TaskLists.isOverdue(task, today, now) -> c.over
+        task.date == today -> c.accent
+        else -> c.muted
+    }
+    Row(
+        Modifier.padding(top = 3.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (label.isNotEmpty()) MetaItem(Icons.Outlined.CalendarToday, label, dateColor)
+        task.repeat?.let { MetaItem(Icons.Rounded.Repeat, if (timeOnly) "" else Format.repeatLabel(it), c.muted) }
+        if (hasRemind) MetaItem(Icons.Outlined.NotificationsNone, Format.remindShort(task.remindMinutes!!), c.muted)
+    }
+}
