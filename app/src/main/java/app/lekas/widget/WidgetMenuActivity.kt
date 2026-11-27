@@ -72,7 +72,7 @@ class WidgetMenuActivity : ComponentActivity() {
         val anchor = intent.sourceBounds
         setContent {
             val settings by app.settings.flow.collectAsStateWithLifecycle(Settings())
-            LekasTheme(settings.theme, settings.accent) {
+            LekasTheme(settings.theme, settings.accent, settings.textScale) {
                 WidgetMenu(anchor, current, onPick = { pick(widgetId, it) }, onDismiss = { finish() })
             }
         }

@@ -32,7 +32,7 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null) handle(intent)
         setContent {
             val settings by vm.settings.collectAsStateWithLifecycle()
-            LekasTheme(settings.theme, settings.accent) {
+            LekasTheme(settings.theme, settings.accent, settings.textScale) {
                 val dark = Lekas.colors.isDark
                 DisposableEffect(dark) {
                     val style = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { dark }

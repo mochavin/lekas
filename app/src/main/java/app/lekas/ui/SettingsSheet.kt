@@ -46,6 +46,7 @@ import app.lekas.domain.Format
 import app.lekas.ui.theme.AccentColor
 import app.lekas.ui.theme.Lekas
 import app.lekas.ui.theme.SerifTitle
+import app.lekas.ui.theme.TextScale
 import app.lekas.ui.theme.ThemeMode
 import java.time.LocalTime
 
@@ -86,6 +87,23 @@ fun SettingsSheet(
                             .background(if (on) c.line else c.sheet)
                             .clickable { onChange { it.copy(theme = m) } }
                             .padding(horizontal = 14.dp, vertical = 7.dp),
+                    )
+                }
+            }
+
+            Text("Ukuran teks", fontSize = 14.sp, color = c.ink, modifier = Modifier.padding(top = 18.dp, bottom = 8.dp))
+            Row(
+                Modifier.clip(RoundedCornerShape(50)).border(1.dp, c.line, RoundedCornerShape(50)).padding(3.dp),
+            ) {
+                TextScale.entries.forEach { t ->
+                    val on = settings.textScale == t
+                    Text(
+                        t.label, fontSize = 13.sp, color = if (on) c.ink else c.muted,
+                        fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
+                        modifier = Modifier.clip(RoundedCornerShape(50))
+                            .background(if (on) c.line else c.sheet)
+                            .clickable { onChange { it.copy(textScale = t) } }
+                            .padding(horizontal = 12.dp, vertical = 7.dp),
                     )
                 }
             }

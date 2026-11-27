@@ -21,7 +21,7 @@ class QuickAddActivity : ComponentActivity() {
         val inbox = intent.getBooleanExtra(EXTRA_INBOX, false)
         setContent {
             val settings by app.settings.flow.collectAsStateWithLifecycle(Settings())
-            LekasTheme(settings.theme, settings.accent) {
+            LekasTheme(settings.theme, settings.accent, settings.textScale) {
                 QuickAddSheet(
                     defaultDate = if (inbox) null else LocalDate.now(),
                     defaultRemind = settings.defaultRemind,

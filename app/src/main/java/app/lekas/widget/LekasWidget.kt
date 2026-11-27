@@ -106,6 +106,8 @@ class LekasWidgetReceiver : GlanceAppWidgetReceiver() {
 
 /** Warna widget dari token yang sama dengan aplikasi, termasuk warna aksen pilihan. */
 private class WidgetColors(settings: Settings) {
+    /** Faktor ukuran teks dari Pengaturan. */
+    val k = settings.textScale.factor
     private val l = lekasColors(false, settings.accent)
     private val d = lekasColors(true, settings.accent)
     private val mode = settings.theme
@@ -170,7 +172,7 @@ private fun WidgetContent(
                 ),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(view.title, style = TextStyle(color = c.accent, fontSize = 16.sp, fontWeight = FontWeight.Bold))
+                Text(view.title, style = TextStyle(color = c.accent, fontSize = (16f * c.k).sp, fontWeight = FontWeight.Bold))
                 Image(
                     ImageProvider(R.drawable.ic_chevron_down), contentDescription = "Pilih tampilan",
                     colorFilter = ColorFilter.tint(c.accent), modifier = GlanceModifier.size(20.dp).padding(start = 2.dp),
@@ -194,7 +196,7 @@ private fun WidgetContent(
             Box(GlanceModifier.fillMaxSize().padding(16.dp), contentAlignment = Alignment.Center) {
                 Text(
                     if (view == ListView.Inbox) "Inbox kosong." else "Semua beres.",
-                    style = TextStyle(color = c.muted, fontSize = 13.sp),
+                    style = TextStyle(color = c.muted, fontSize = (13f * c.k).sp),
                 )
             }
         } else {
@@ -216,12 +218,12 @@ private fun HeaderRow(h: WidgetItem.Header, c: WidgetColors) {
         Row(GlanceModifier.fillMaxWidth().padding(start = 16.dp, end = 12.dp, top = 12.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(
                 h.label, modifier = GlanceModifier.defaultWeight(),
-                style = TextStyle(color = if (h.muted) c.muted else c.ink2, fontSize = 12.sp, fontWeight = if (h.muted) FontWeight.Normal else FontWeight.Medium),
+                style = TextStyle(color = if (h.muted) c.muted else c.ink2, fontSize = (12f * c.k).sp, fontWeight = if (h.muted) FontWeight.Normal else FontWeight.Medium),
             )
             if (h.overdue) Text(
                 "Jadwalkan ulang",
                 modifier = GlanceModifier.clickable(actionRunCallback<RescheduleOverdueAction>()),
-                style = TextStyle(color = c.accent, fontSize = 12.sp, fontWeight = FontWeight.Bold),
+                style = TextStyle(color = c.accent, fontSize = (12f * c.k).sp, fontWeight = FontWeight.Bold),
             )
         }
         Spacer(GlanceModifier.fillMaxWidth().height(1.dp).background(c.line))
@@ -268,11 +270,11 @@ private fun TaskRowW(item: WidgetItem.Item, checked: Boolean, c: WidgetColors, t
                 Text(
                     t.title, maxLines = 2,
                     style = TextStyle(
-                        color = if (checked) c.muted else c.ink, fontSize = 14.sp,
+                        color = if (checked) c.muted else c.ink, fontSize = (14f * c.k).sp,
                         textDecoration = if (checked) TextDecoration.LineThrough else TextDecoration.None,
                     ),
                 )
-                if (meta.isNotEmpty()) Text(meta, style = TextStyle(color = metaColor, fontSize = 11.5.sp))
+                if (meta.isNotEmpty()) Text(meta, style = TextStyle(color = metaColor, fontSize = (11.5f * c.k).sp))
             }
             Spacer(GlanceModifier.width(2.dp))
         }

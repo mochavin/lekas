@@ -10,11 +10,18 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.sp
 
 enum class ThemeMode(val label: String) { System("Sistem"), Light("Terang"), Dark("Gelap") }
+
+/** Ukuran teks; dikalikan dengan ukuran huruf sistem. Juga dipakai widget. */
+enum class TextScale(val label: String, val factor: Float) {
+    Small("Kecil", 0.9f), Default("Normal", 1f), Large("Besar", 1.12f), Larger("Sangat besar", 1.25f)
+}
 
 /** Token warna Lekas. Semua UI memakai ini, bukan warna langsung. */
 @Immutable
@@ -58,7 +65,7 @@ object Lekas {
 val SerifTitle = TextStyle(fontFamily = FontFamily.Serif, fontSize = 34.sp, lineHeight = 38.sp)
 
 @Composable
-fun LekasTheme(theme: ThemeMode, accent: AccentColor, content: @Composable () -> Unit) {
+fun LekasTheme(theme: ThemeMode, accent: AccentColor, textScale: TextScale = TextScale.Default, content: @Composable () -> Unit) {
     val dark = when (theme) {
         ThemeMode.System -> isSystemInDarkTheme()
         ThemeMode.Light -> false
@@ -77,7 +84,11 @@ fun LekasTheme(theme: ThemeMode, accent: AccentColor, content: @Composable () ->
         surfaceContainerHigh = c.sheet, surfaceContainerHighest = c.line,
         outline = c.muted, outlineVariant = c.line, error = c.over,
     )
-    CompositionLocalProvider(LocalLekasColors provides c) {
+    val density = LocalDensity.current
+    CompositionLocalProvider(
+        LocalLekasColors provides c,
+        LocalDensity provides Density(density.density, density.fontScale * textScale.factor),
+    ) {
         MaterialTheme(colorScheme = scheme, content = content)
     }
 }
