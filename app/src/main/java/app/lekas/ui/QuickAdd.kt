@@ -41,6 +41,7 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.OffsetMapping
@@ -63,7 +64,7 @@ private data class Highlight(val ranges: List<IntRange>, val fg: Color, val bg: 
     override fun filter(text: AnnotatedString): TransformedText {
         val b = AnnotatedString.Builder(text)
         ranges.forEach { r ->
-            if (r.last < text.length) b.addStyle(SpanStyle(color = fg, background = bg), r.first, r.last + 1)
+            if (r.last < text.length) b.addStyle(SpanStyle(color = fg, background = bg, fontWeight = FontWeight.SemiBold), r.first, r.last + 1)
         }
         return TransformedText(b.toAnnotatedString(), OffsetMapping.Identity)
     }
@@ -95,10 +96,14 @@ fun QuickAddContent(defaultDate: LocalDate?, defaultRemind: Int?, onAdd: (Task) 
     var remindOverride by remember { mutableStateOf<Int?>(null) }
     var remindTouched by remember { mutableStateOf(false) }
     var submitted by remember { mutableStateOf(false) }
+    // Tanggal yang dipilih manual lewat chip; menimpa hasil parser. Pair.first = sudah dipilih.
+    var manualDate by remember { mutableStateOf<Pair<Boolean, LocalDate?>>(false to null) }
+    var dateMenu by remember { mutableStateOf(false) }
+    var pickDate by remember { mutableStateOf(false) }
     val keyboard = LocalSoftwareKeyboardController.current
     val parsed = remember(value.text) { QuickParser.parse(value.text, LocalDateTime.now()) }
     val today = LocalDate.now()
-    val date = parsed.date ?: defaultDate
+    val date = if (manualDate.first) manualDate.second else parsed.date ?: defaultDate
     val remind = if (remindTouched) remindOverride else defaultRemind
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { delay(150); focus.requestFocus() }
@@ -122,7 +127,7 @@ fun QuickAddContent(defaultDate: LocalDate?, defaultRemind: Int?, onAdd: (Task) 
             singleLine = true,
             textStyle = TextStyle(fontSize = 17.sp, color = c.ink),
             cursorBrush = SolidColor(c.accent),
-            visualTransformation = Highlight(parsed.ranges, c.accent, c.accentSoft),
+            visualTransformation = Highlight(parsed.ranges, c.bg, c.accent),
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
             keyboardActions = KeyboardActions(onDone = { submit() }),
             modifier = Modifier.fillMaxWidth().focusRequester(focus).padding(vertical = 8.dp),
@@ -139,21 +144,35 @@ fun QuickAddContent(defaultDate: LocalDate?, defaultRemind: Int?, onAdd: (Task) 
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            if (date != null) {
-                val isDefault = parsed.date == null
-                Chip(
-                    Icons.Outlined.CalendarToday,
-                    Format.dateLabel(date, parsed.time, today) + if (isDefault) stringResource(R.string.qa_default) else "",
-                    if (isDefault) c.muted else c.accent,
-                    if (isDefault) Color.Transparent else c.accentSoft,
+            Box {
+                val isDefault = !manualDate.first && parsed.date == null
+                when {
+                    date == null -> Chip(Icons.Outlined.Inbox, stringResource(R.string.view_inbox), c.ink2, Color.Transparent) { dateMenu = true }
+                    isDefault -> Chip(
+                        Icons.Outlined.CalendarToday,
+                        Format.dateLabel(date, parsed.time, today) + stringResource(R.string.qa_default),
+                        c.ink2, Color.Transparent,
+                    ) { dateMenu = true }
+                    // Tanggal yang dikenali/dipilih: chip penuh warna aksen supaya jelas.
+                    else -> Chip(Icons.Outlined.CalendarToday, Format.dateLabel(date, parsed.time, today), c.bg, c.accent) { dateMenu = true }
+                }
+                DateMenu(
+                    expanded = dateMenu, today = today,
+                    onDismiss = { dateMenu = false },
+                    onPick = { manualDate = true to it; dateMenu = false },
+                    onPickCustom = { dateMenu = false; pickDate = true },
                 )
-            } else Chip(Icons.Outlined.Inbox, stringResource(R.string.view_inbox), c.muted, Color.Transparent)
+            }
             parsed.repeat?.let { Chip(Icons.Rounded.Repeat, Format.repeatLabel(it), c.ink2, Color.Transparent) }
             if (parsed.time != null) Chip(Icons.Outlined.NotificationsNone, Format.remindLabel(remind), c.ink2, Color.Transparent) {
                 val opts = Format.REMIND_OPTIONS
                 remindOverride = opts[(opts.indexOf(remind) + 1) % opts.size]
                 remindTouched = true
             }
+        }
+
+        if (pickDate) LekasDatePicker(date ?: today, onDismiss = { pickDate = false }) {
+            manualDate = true to it; pickDate = false
         }
 
         Row(Modifier.fillMaxWidth().padding(top = 10.dp)) {

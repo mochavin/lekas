@@ -1,5 +1,22 @@
 package app.lekas.ui
 
+import java.time.temporal.TemporalAdjusters
+import java.time.ZoneOffset
+import java.time.LocalDate
+import java.time.Instant
+import java.time.DayOfWeek
+import app.lekas.domain.Format
+import app.lekas.R
+import androidx.compose.ui.res.stringResource
+import androidx.compose.material3.rememberDatePickerState
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.DatePicker
+import androidx.compose.material.icons.outlined.WbSunny
+import androidx.compose.material.icons.outlined.Today
+import androidx.compose.material.icons.outlined.DateRange
+import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.material.icons.outlined.Block
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
@@ -178,4 +195,57 @@ fun PrimaryButton(text: String, enabled: Boolean = true, onClick: () -> Unit) {
             .clickable(enabled = enabled, onClick = onClick)
             .padding(horizontal = 18.dp, vertical = 10.dp),
     ) { Text(text, color = c.fabInk, fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold) }
+}
+
+/** Menu pilihan tanggal cepat: Hari ini, Besok, Minggu depan, Pilih tanggal…, Tanpa tanggal. */
+@Composable
+fun DateMenu(
+    expanded: Boolean,
+    today: LocalDate,
+    onDismiss: () -> Unit,
+    onPick: (LocalDate?) -> Unit,
+    onPickCustom: () -> Unit,
+) {
+    val c = Lekas.colors
+    val nextMonday = today.with(TemporalAdjusters.next(DayOfWeek.MONDAY))
+    DropdownMenu(expanded, onDismissRequest = onDismiss, modifier = Modifier.background(c.sheet)) {
+        DateMenuItem(Icons.Outlined.Today, stringResource(R.string.rel_today), Format.dayName(today.dayOfWeek)) { onPick(today) }
+        DateMenuItem(Icons.Outlined.WbSunny, stringResource(R.string.rel_tomorrow), Format.dayName(today.plusDays(1).dayOfWeek)) { onPick(today.plusDays(1)) }
+        DateMenuItem(Icons.Outlined.DateRange, stringResource(R.string.next_week), Format.shortDate(nextMonday, today)) { onPick(nextMonday) }
+        DateMenuItem(Icons.Outlined.CalendarMonth, stringResource(R.string.pick_date), "") { onPickCustom() }
+        DateMenuItem(Icons.Outlined.Block, stringResource(R.string.no_date), "") { onPick(null) }
+    }
+}
+
+@Composable
+private fun DateMenuItem(icon: ImageVector, label: String, hint: String, onClick: () -> Unit) {
+    val c = Lekas.colors
+    DropdownMenuItem(
+        leadingIcon = { Icon(icon, null, tint = c.ink2, modifier = Modifier.size(18.dp)) },
+        text = {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(label, color = c.ink, fontSize = 14.sp)
+                if (hint.isNotEmpty()) Text(hint, color = c.muted, fontSize = 12.sp, modifier = Modifier.padding(start = 16.dp))
+            }
+        },
+        onClick = onClick,
+    )
+}
+
+@Composable
+fun LekasDatePicker(initial: LocalDate, onDismiss: () -> Unit, onPick: (LocalDate) -> Unit) {
+    val c = Lekas.colors
+    val state = rememberDatePickerState(
+        initialSelectedDateMillis = initial.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
+    )
+    DatePickerDialog(
+        onDismissRequest = onDismiss,
+        confirmButton = {
+            TextButton(onClick = {
+                state.selectedDateMillis?.let { onPick(Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate()) }
+                    ?: onDismiss()
+            }) { Text(stringResource(R.string.ok), color = c.accent) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel), color = c.ink2) } },
+    ) { DatePicker(state) }
 }

@@ -3,7 +3,9 @@ package app.lekas.ui
 import app.lekas.R
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -36,6 +38,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -48,7 +51,9 @@ import app.lekas.domain.Format
 import app.lekas.domain.Strings
 import app.lekas.ui.theme.Lekas
 import kotlinx.coroutines.launch
+import java.time.DayOfWeek
 import java.time.Instant
+import java.time.temporal.TemporalAdjusters
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneOffset
@@ -80,8 +85,15 @@ fun EditSheet(
         scope.launch { sheetState.hide() }.invokeOnCompletion { then() }
     }
 
+    fun build(): Task {
+        val d = date ?: if (time != null || repeat != null) today else null
+        val r = repeat?.let { if (it is Repeat.Weekly && d != null) Repeat.Weekly(d.dayOfWeek) else it }
+        return task.copy(title = title.trim().ifEmpty { task.title }, date = d, time = time, repeat = r, remindMinutes = if (time != null) remind else null)
+    }
+
     ModalBottomSheet(
-        onDismissRequest = onDismiss,
+        // Ditutup dengan geser/ketuk luar: simpan otomatis kalau ada perubahan.
+        onDismissRequest = { build().let { if (it != task) onSave(it) else onDismiss() } },
         sheetState = sheetState,
         containerColor = c.sheet,
         dragHandle = { BottomSheetDefaults.DragHandle(color = c.line) },
@@ -95,6 +107,21 @@ fun EditSheet(
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                 modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
             )
+            val nextMonday = today.with(TemporalAdjusters.next(DayOfWeek.MONDAY))
+            FlowRow(
+                Modifier.fillMaxWidth().padding(bottom = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                listOf(
+                    today to stringResource(R.string.rel_today),
+                    today.plusDays(1) to stringResource(R.string.rel_tomorrow),
+                    nextMonday to stringResource(R.string.next_week),
+                ).forEach { (d, label) ->
+                    val on = date == d
+                    Chip(null, label, if (on) c.bg else c.ink2, if (on) c.accent else Color.Transparent) { date = d }
+                }
+            }
             FieldRow(Icons.Outlined.CalendarToday, stringResource(R.string.field_date), date?.let { Format.dateLabel(it, null, today) } ?: stringResource(R.string.no_date)) { pickDate = true }
             FieldRow(Icons.Outlined.Schedule, stringResource(R.string.field_time), time?.let(Format::hm) ?: stringResource(R.string.no_time)) { pickTime = true }
 
@@ -121,9 +148,7 @@ fun EditSheet(
                 }
                 Spacer(Modifier.weight(1f))
                 PrimaryButton(stringResource(R.string.save), enabled = title.isNotBlank()) {
-                    val d = date ?: if (time != null || repeat != null) today else null
-                    val r = repeat?.let { if (it is Repeat.Weekly && d != null) Repeat.Weekly(d.dayOfWeek) else it }
-                    val updated = task.copy(title = title.trim(), date = d, time = time, repeat = r, remindMinutes = if (time != null) remind else null)
+                    val updated = build()
                     close { onSave(updated) }
                 }
             }
