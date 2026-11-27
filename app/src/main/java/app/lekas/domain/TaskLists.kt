@@ -1,5 +1,7 @@
 package app.lekas.domain
 
+import androidx.annotation.StringRes
+import app.lekas.R
 import app.lekas.data.Task
 import java.time.Instant
 import java.time.LocalDate
@@ -16,7 +18,9 @@ data class Section(
     val timeOnly: Boolean = true,
 )
 
-enum class ListView(val title: String) { Today("Hari ini"), Upcoming("Akan datang"), Inbox("Inbox"), Done("Selesai") }
+enum class ListView(@StringRes val title: Int) {
+    Today(R.string.view_today), Upcoming(R.string.view_upcoming), Inbox(R.string.view_inbox), Done(R.string.view_done)
+}
 
 /** Pengelompokan tugas yang dipakai bersama oleh aplikasi dan widget. */
 object TaskLists {
@@ -30,7 +34,7 @@ object TaskLists {
     private fun overdue(open: List<Task>, today: LocalDate): Section? =
         open.filter { it.date != null && it.date < today }.sortedWith(order)
             .takeIf { it.isNotEmpty() }
-            ?.let { Section("overdue", "Terlambat", it, overdue = true, timeOnly = false) }
+            ?.let { Section("overdue", Strings.get(R.string.section_overdue), it, overdue = true, timeOnly = false) }
 
     fun sections(view: ListView, open: List<Task>, done: List<Task>, today: LocalDate, days: Int = 14): List<Section> =
         when (view) {
@@ -48,7 +52,7 @@ object TaskLists {
                     add(Section("day-$d", Format.dayHeader(d, today), items, muted = items.isEmpty()))
                 }
                 val later = open.filter { it.date != null && it.date >= today.plusDays(days.toLong()) }.sortedWith(order)
-                if (later.isNotEmpty()) add(Section("later", "Nanti", later, timeOnly = false))
+                if (later.isNotEmpty()) add(Section("later", Strings.get(R.string.section_later), later, timeOnly = false))
             }
             ListView.Inbox -> listOf(
                 Section("inbox", "", open.filter { it.date == null }.sortedBy { it.createdAt }, timeOnly = false)
@@ -59,8 +63,8 @@ object TaskLists {
                     .groupBy { Instant.ofEpochMilli(it.doneAt ?: 0).atZone(zone).toLocalDate() }
                     .map { (d, items) ->
                         val label = when (d) {
-                            today -> "Hari ini"
-                            today.minusDays(1) -> "Kemarin"
+                            today -> Strings.get(R.string.rel_today)
+                            today.minusDays(1) -> Strings.get(R.string.rel_yesterday)
                             else -> Format.dayHeader(d, today, withRelative = false)
                         }
                         Section("done-$d", label, items, timeOnly = false)

@@ -1,5 +1,8 @@
 package app.lekas.ui
 
+import app.lekas.R
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -112,7 +115,7 @@ fun TaskRow(
                         Modifier.fillMaxSize().background(if (toLeft) c.over else c.accent).padding(horizontal = 22.dp),
                         contentAlignment = if (toLeft) Alignment.CenterEnd else Alignment.CenterStart,
                     ) {
-                        Text(if (toLeft) "Hapus" else "Besok", color = c.bg, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold)
+                        Text(if (toLeft) stringResource(R.string.swipe_delete) else stringResource(R.string.swipe_tomorrow), color = c.bg, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold)
                     }
                 },
             ) { content() }
@@ -127,7 +130,7 @@ private fun Meta(task: Task, today: LocalDate, now: LocalTime, timeOnly: Boolean
     if (task.done) {
         val at = task.doneAt?.let { Instant.ofEpochMilli(it).atZone(ZoneId.systemDefault()).toLocalTime() }
         Row(Modifier.padding(top = 3.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            if (at != null) MetaItem(Icons.Rounded.Check, "Selesai ${Format.hm(at)}", c.muted)
+            if (at != null) MetaItem(Icons.Rounded.Check, stringResource(R.string.done_at, Format.hm(at)), c.muted)
             if (task.date != null) MetaItem(Icons.Outlined.CalendarToday, Format.dateLabel(task.date, task.time, today), c.muted)
         }
         return

@@ -1,6 +1,8 @@
 package app.lekas
 
 import android.app.Application
+import android.content.res.Configuration
+import app.lekas.domain.Strings
 import app.lekas.data.LekasDatabase
 import app.lekas.data.SettingsStore
 import app.lekas.data.TaskRepository
@@ -15,12 +17,20 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 class LekasApp : Application() {
+    /** Bahasa berubah: perbarui nama channel notifikasi dan teks widget. */
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        Notifications.ensureChannels(this)
+        appScope.launch { LekasWidget.refresh(this@LekasApp) }
+    }
+
     val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     val repo by lazy { TaskRepository(LekasDatabase.get(this).tasks()) }
     val settings by lazy { SettingsStore(this) }
 
     override fun onCreate() {
         super.onCreate()
+        Strings.init(this)
         Notifications.ensureChannels(this)
 
         repo.listeners += { changed, removed ->

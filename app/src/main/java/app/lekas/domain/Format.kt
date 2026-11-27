@@ -1,81 +1,85 @@
 package app.lekas.domain
 
+import app.lekas.R
 import app.lekas.data.Repeat
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalTime
+import java.time.format.DateTimeFormatter
+import java.time.format.TextStyle
 import java.time.temporal.ChronoUnit
 
+/** Format tanggal, jam, dan label sesuai bahasa aktif. */
 object Format {
-    private val DAYS = mapOf(
-        DayOfWeek.MONDAY to "Senin", DayOfWeek.TUESDAY to "Selasa", DayOfWeek.WEDNESDAY to "Rabu",
-        DayOfWeek.THURSDAY to "Kamis", DayOfWeek.FRIDAY to "Jumat", DayOfWeek.SATURDAY to "Sabtu",
-        DayOfWeek.SUNDAY to "Minggu",
-    )
-    private val MONTHS = arrayOf("Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des")
-
-    fun dayName(d: DayOfWeek): String = DAYS.getValue(d)
+    fun dayName(d: DayOfWeek): String =
+        d.getDisplayName(TextStyle.FULL, Strings.locale).replaceFirstChar { it.titlecase(Strings.locale) }
 
     fun hm(t: LocalTime): String = "%02d:%02d".format(t.hour, t.minute)
 
-    fun shortDate(d: LocalDate, today: LocalDate): String =
-        "${d.dayOfMonth} ${MONTHS[d.monthValue - 1]}" + if (d.year != today.year) " ${d.year}" else ""
+    private fun pattern(p: String) = DateTimeFormatter.ofPattern(p, Strings.locale)
 
-    /** "Hari ini 17:30", "Besok", "Rabu", "12 Des". [timeOnly] menghilangkan tanggal untuk hari ini/ke depan. */
+    fun shortDate(d: LocalDate, today: LocalDate): String =
+        d.format(pattern(if (d.year != today.year) "d MMM yyyy" else "d MMM")).replace(".", "")
+
+    /** "Today 17:30", "Tomorrow", "Wednesday", "12 Dec". [timeOnly] menghilangkan tanggal untuk hari ini/ke depan. */
     fun dateLabel(date: LocalDate?, time: LocalTime?, today: LocalDate, timeOnly: Boolean = false): String {
         if (date == null) return ""
         val n = ChronoUnit.DAYS.between(today, date)
         val day = when {
             timeOnly && n >= 0 -> ""
-            n == 0L -> "Hari ini"
-            n == 1L -> "Besok"
-            n == -1L -> "Kemarin"
+            n == 0L -> Strings.get(R.string.rel_today)
+            n == 1L -> Strings.get(R.string.rel_tomorrow)
+            n == -1L -> Strings.get(R.string.rel_yesterday)
             n in 2..6 -> dayName(date.dayOfWeek)
             else -> shortDate(date, today)
         }
         return listOfNotNull(day.ifEmpty { null }, time?.let(::hm)).joinToString(" ")
     }
 
-    /** "Jumat, 27 Nov · Hari ini" */
+    /** "Friday, 27 Nov · Today" */
     fun dayHeader(d: LocalDate, today: LocalDate, withRelative: Boolean = true): String {
-        val n = ChronoUnit.DAYS.between(today, d)
-        val base = "${dayName(d.dayOfWeek)}, ${d.dayOfMonth} ${MONTHS[d.monthValue - 1]}"
+        val base = "${dayName(d.dayOfWeek)}, ${d.format(pattern("d MMM")).replace(".", "")}"
         if (!withRelative) return base
-        return base + when (n) { 0L -> " · Hari ini"; 1L -> " · Besok"; else -> "" }
+        return when (ChronoUnit.DAYS.between(today, d)) {
+            0L -> Strings.get(R.string.day_header_today, base)
+            1L -> Strings.get(R.string.day_header_tomorrow, base)
+            else -> base
+        }
     }
 
-    fun longDate(d: LocalDate): String = "${dayName(d.dayOfWeek)}, ${d.dayOfMonth} ${MONTHS[d.monthValue - 1]} ${d.year}"
+    fun longDate(d: LocalDate): String =
+        "${dayName(d.dayOfWeek)}, ${d.format(pattern("d MMMM yyyy"))}"
 
     fun repeatLabel(r: Repeat?): String = when (r) {
-        null -> "Tidak berulang"
-        Repeat.Daily -> "Setiap hari"
-        Repeat.Weekdays -> "Setiap hari kerja"
-        is Repeat.Weekly -> "Setiap ${dayName(r.day)}"
-        Repeat.Monthly -> "Setiap bulan"
+        null -> Strings.get(R.string.repeat_none)
+        Repeat.Daily -> Strings.get(R.string.repeat_daily)
+        Repeat.Weekdays -> Strings.get(R.string.repeat_weekdays)
+        is Repeat.Weekly -> Strings.get(R.string.repeat_weekly, dayName(r.day))
+        Repeat.Monthly -> Strings.get(R.string.repeat_monthly)
     }
 
     val REMIND_OPTIONS: List<Int?> = listOf(null, 0, 5, 10, 15, 30, 60, 1440)
 
     fun remindLabel(m: Int?): String = when (m) {
-        null -> "Tanpa pengingat"
-        0 -> "Tepat waktu"
-        60 -> "1 jam sebelum"
-        1440 -> "1 hari sebelum"
-        else -> "$m mnt sebelum"
+        null -> Strings.get(R.string.remind_none)
+        0 -> Strings.get(R.string.remind_at)
+        60 -> Strings.get(R.string.remind_hour)
+        1440 -> Strings.get(R.string.remind_day)
+        else -> Strings.get(R.string.remind_min, m)
     }
 
     fun remindShort(m: Int): String = when {
-        m == 0 -> "tepat"
-        m >= 1440 -> "${m / 1440}h"
-        m >= 60 -> "${m / 60}j"
-        else -> "${m}m"
+        m == 0 -> Strings.get(R.string.remind_short_at)
+        m >= 1440 -> Strings.get(R.string.remind_short_day, m / 1440)
+        m >= 60 -> Strings.get(R.string.remind_short_hour, m / 60)
+        else -> Strings.get(R.string.remind_short_min, m)
     }
 
     val KEEP_OPTIONS: List<Int?> = listOf(null, 7, 30, 90, 365)
 
     fun keepLabel(d: Int?): String = when (d) {
-        null -> "Selamanya"
-        365 -> "1 tahun"
-        else -> "$d hari"
+        null -> Strings.get(R.string.keep_forever)
+        365 -> Strings.get(R.string.keep_year)
+        else -> Strings.get(R.string.keep_days, d)
     }
 }

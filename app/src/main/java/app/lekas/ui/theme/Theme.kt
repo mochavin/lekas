@@ -1,6 +1,8 @@
 package app.lekas.ui.theme
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.isSystemInDarkTheme
+import app.lekas.R
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
@@ -16,11 +18,12 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.sp
 
-enum class ThemeMode(val label: String) { System("Sistem"), Light("Terang"), Dark("Gelap") }
+enum class ThemeMode(@StringRes val label: Int) { System(R.string.theme_system), Light(R.string.theme_light), Dark(R.string.theme_dark) }
 
 /** Ukuran teks; dikalikan dengan ukuran huruf sistem. Juga dipakai widget. */
-enum class TextScale(val label: String, val factor: Float) {
-    Small("Kecil", 0.9f), Default("Normal", 1f), Large("Besar", 1.12f), Larger("Sangat besar", 1.25f)
+enum class TextScale(@StringRes val label: Int, val factor: Float) {
+    Small(R.string.text_small, 0.9f), Default(R.string.text_default, 1f),
+    Large(R.string.text_large, 1.12f), Larger(R.string.text_larger, 1.25f),
 }
 
 /** Token warna Lekas. Semua UI memakai ini, bukan warna langsung. */

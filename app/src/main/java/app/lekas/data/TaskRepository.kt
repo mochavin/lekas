@@ -1,6 +1,8 @@
 package app.lekas.data
 
+import app.lekas.R
 import app.lekas.domain.Format
+import app.lekas.domain.Strings
 import app.lekas.domain.nextAfterCompletion
 import kotlinx.coroutines.flow.Flow
 import java.time.LocalDate
@@ -35,7 +37,7 @@ class TaskRepository(
         val old = dao.get(task.id) ?: return null
         dao.update(task)
         changed(listOf(task))
-        return Undo(listOf(old), message = "Tersimpan")
+        return Undo(listOf(old), message = Strings.get(R.string.msg_saved))
     }
 
     suspend fun complete(id: Long, now: Long = System.currentTimeMillis()): Undo? {
@@ -50,12 +52,12 @@ class TaskRepository(
             val next = t.copy(date = repeat.nextAfterCompletion(date, today()))
             dao.update(next)
             changed(listOf(next))
-            Undo(listOf(t), listOf(historyId), "Berikutnya: ${Format.dateLabel(next.date, next.time, today())}")
+            Undo(listOf(t), listOf(historyId), Strings.get(R.string.msg_next, Format.dateLabel(next.date, next.time, today())))
         } else {
             val doneTask = t.copy(done = true, doneAt = now)
             dao.update(doneTask)
             changed(listOf(doneTask))
-            Undo(listOf(t), message = "Selesai")
+            Undo(listOf(t), message = Strings.get(R.string.msg_done))
         }
     }
 
@@ -69,12 +71,12 @@ class TaskRepository(
             dao.update(moved)
             dao.deleteIds(listOf(t.id))
             changed(listOf(moved))
-            Undo(listOf(source, t), message = "Dibuka lagi")
+            Undo(listOf(source, t), message = Strings.get(R.string.msg_reopened))
         } else {
             val reopened = t.copy(done = false, doneAt = null, fromId = null)
             dao.update(reopened)
             changed(listOf(reopened))
-            Undo(listOf(t), message = "Dibuka lagi")
+            Undo(listOf(t), message = Strings.get(R.string.msg_reopened))
         }
     }
 
@@ -82,7 +84,7 @@ class TaskRepository(
         val t = dao.get(id) ?: return null
         dao.deleteIds(listOf(id))
         changed(emptyList(), listOf(id))
-        return Undo(listOf(t), message = "Tugas dihapus")
+        return Undo(listOf(t), message = Strings.get(R.string.msg_deleted))
     }
 
     suspend fun moveTo(id: Long, date: LocalDate): Undo? {
@@ -90,7 +92,7 @@ class TaskRepository(
         val moved = t.copy(date = date)
         dao.update(moved)
         changed(listOf(moved))
-        return Undo(listOf(t), message = "Dipindah ke ${Format.dateLabel(date, null, today())}")
+        return Undo(listOf(t), message = Strings.get(R.string.msg_moved, Format.dateLabel(date, null, today())))
     }
 
     suspend fun rescheduleOverdue(to: LocalDate): Undo? {
@@ -100,7 +102,7 @@ class TaskRepository(
         val moved = overdue.map { it.copy(date = to) }
         dao.updateAll(moved)
         changed(moved)
-        return Undo(overdue, message = "Dijadwalkan ulang")
+        return Undo(overdue, message = Strings.get(R.string.msg_rescheduled))
     }
 
     suspend fun clearHistory() = dao.clearDone()

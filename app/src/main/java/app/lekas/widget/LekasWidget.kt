@@ -172,9 +172,9 @@ private fun WidgetContent(
                 ),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(view.title, style = TextStyle(color = c.accent, fontSize = (16f * c.k).sp, fontWeight = FontWeight.Bold))
+                Text(context.getString(view.title), style = TextStyle(color = c.accent, fontSize = (16f * c.k).sp, fontWeight = FontWeight.Bold))
                 Image(
-                    ImageProvider(R.drawable.ic_chevron_down), contentDescription = "Pilih tampilan",
+                    ImageProvider(R.drawable.ic_chevron_down), contentDescription = context.getString(R.string.widget_choose_view),
                     colorFilter = ColorFilter.tint(c.accent), modifier = GlanceModifier.size(20.dp).padding(start = 2.dp),
                 )
             }
@@ -187,7 +187,7 @@ private fun WidgetContent(
                 ),
                 contentAlignment = Alignment.Center,
             ) {
-                Image(ImageProvider(R.drawable.ic_add), "Tambah tugas", colorFilter = ColorFilter.tint(c.onAccent), modifier = GlanceModifier.size(20.dp))
+                Image(ImageProvider(R.drawable.ic_add), context.getString(R.string.cd_add_task), colorFilter = ColorFilter.tint(c.onAccent), modifier = GlanceModifier.size(20.dp))
             }
         }
         Spacer(GlanceModifier.fillMaxWidth().height(1.dp).background(c.line))
@@ -195,7 +195,7 @@ private fun WidgetContent(
         if (rows.isEmpty()) {
             Box(GlanceModifier.fillMaxSize().padding(16.dp), contentAlignment = Alignment.Center) {
                 Text(
-                    if (view == ListView.Inbox) "Inbox kosong." else "Semua beres.",
+                    context.getString(if (view == ListView.Inbox) R.string.empty_inbox_title else R.string.empty_today_title),
                     style = TextStyle(color = c.muted, fontSize = (13f * c.k).sp),
                 )
             }
@@ -221,7 +221,7 @@ private fun HeaderRow(h: WidgetItem.Header, c: WidgetColors) {
                 style = TextStyle(color = if (h.muted) c.muted else c.ink2, fontSize = (12f * c.k).sp, fontWeight = if (h.muted) FontWeight.Normal else FontWeight.Medium),
             )
             if (h.overdue) Text(
-                "Jadwalkan ulang",
+                LocalContext.current.getString(R.string.action_reschedule),
                 modifier = GlanceModifier.clickable(actionRunCallback<RescheduleOverdueAction>()),
                 style = TextStyle(color = c.accent, fontSize = (12f * c.k).sp, fontWeight = FontWeight.Bold),
             )
@@ -253,10 +253,10 @@ private fun TaskRowW(item: WidgetItem.Item, checked: Boolean, c: WidgetColors, t
                 if (checked) {
                     Box(contentAlignment = Alignment.Center) {
                         Image(ImageProvider(R.drawable.ic_circle_fill), null, colorFilter = ColorFilter.tint(c.accent), modifier = GlanceModifier.size(22.dp))
-                        Image(ImageProvider(R.drawable.ic_check_small), "Selesai", colorFilter = ColorFilter.tint(c.onAccent), modifier = GlanceModifier.size(22.dp))
+                        Image(ImageProvider(R.drawable.ic_check_small), context.getString(R.string.msg_done), colorFilter = ColorFilter.tint(c.onAccent), modifier = GlanceModifier.size(22.dp))
                     }
                 } else {
-                    Image(ImageProvider(R.drawable.ic_circle), "Tandai selesai", colorFilter = ColorFilter.tint(c.muted), modifier = GlanceModifier.size(22.dp))
+                    Image(ImageProvider(R.drawable.ic_circle), context.getString(R.string.cd_mark_done), colorFilter = ColorFilter.tint(c.muted), modifier = GlanceModifier.size(22.dp))
                 }
             }
             Column(

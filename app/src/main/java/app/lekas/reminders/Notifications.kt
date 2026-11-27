@@ -28,10 +28,10 @@ object Notifications {
     fun ensureChannels(context: Context) {
         val nm = context.getSystemService(NotificationManager::class.java)
         nm.createNotificationChannel(
-            NotificationChannel(CHANNEL_REMINDERS, "Pengingat tugas", NotificationManager.IMPORTANCE_HIGH)
+            NotificationChannel(CHANNEL_REMINDERS, context.getString(R.string.channel_reminders), NotificationManager.IMPORTANCE_HIGH)
         )
         nm.createNotificationChannel(
-            NotificationChannel(CHANNEL_SUMMARY, "Ringkasan pagi", NotificationManager.IMPORTANCE_DEFAULT)
+            NotificationChannel(CHANNEL_SUMMARY, context.getString(R.string.channel_summary), NotificationManager.IMPORTANCE_DEFAULT)
         )
     }
 
@@ -71,8 +71,8 @@ object Notifications {
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setAutoCancel(true)
             .setContentIntent(openApp(context, taskUri(task.id), task.id.toInt()))
-            .addAction(0, "Selesai", action(context, ReminderScheduler.ACTION_DONE, task.id))
-            .addAction(0, "Tunda 10 mnt", action(context, ReminderScheduler.ACTION_SNOOZE, task.id))
+            .addAction(0, context.getString(R.string.notif_done), action(context, ReminderScheduler.ACTION_DONE, task.id))
+            .addAction(0, context.getString(R.string.notif_snooze), action(context, ReminderScheduler.ACTION_SNOOZE, task.id))
             .build()
         runCatching { NotificationManagerCompat.from(context).notify(task.id.toInt(), n) }
     }
@@ -85,8 +85,11 @@ object Notifications {
         val todays = open.filter { it.date == today }.sortedWith(TaskLists.order)
         if (todays.isEmpty() && overdue == 0) return
         val title = buildString {
-            append(if (todays.isEmpty()) "Tidak ada tugas hari ini" else "${todays.size} tugas hari ini")
-            if (overdue > 0) append(" · $overdue terlambat")
+            append(
+                if (todays.isEmpty()) context.getString(R.string.summary_none)
+                else context.resources.getQuantityString(R.plurals.summary_tasks, todays.size, todays.size)
+            )
+            if (overdue > 0) append(context.getString(R.string.summary_overdue, overdue))
         }
         val style = NotificationCompat.InboxStyle()
         todays.take(6).forEach { t -> style.addLine(listOfNotNull(t.time?.let(Format::hm), t.title).joinToString("  ")) }

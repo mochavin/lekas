@@ -1,5 +1,8 @@
 package app.lekas.ui
 
+import app.lekas.R
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -125,7 +128,7 @@ fun QuickAddContent(defaultDate: LocalDate?, defaultRemind: Int?, onAdd: (Task) 
             modifier = Modifier.fillMaxWidth().focusRequester(focus).padding(vertical = 8.dp),
             decorationBox = { inner ->
                 Box {
-                    if (value.text.isEmpty()) Text("Tugas baru", fontSize = 17.sp, color = c.muted)
+                    if (value.text.isEmpty()) Text(stringResource(R.string.qa_placeholder), fontSize = 17.sp, color = c.muted)
                     inner()
                 }
             },
@@ -140,11 +143,11 @@ fun QuickAddContent(defaultDate: LocalDate?, defaultRemind: Int?, onAdd: (Task) 
                 val isDefault = parsed.date == null
                 Chip(
                     Icons.Outlined.CalendarToday,
-                    Format.dateLabel(date, parsed.time, today) + if (isDefault) " (bawaan)" else "",
+                    Format.dateLabel(date, parsed.time, today) + if (isDefault) stringResource(R.string.qa_default) else "",
                     if (isDefault) c.muted else c.accent,
                     if (isDefault) Color.Transparent else c.accentSoft,
                 )
-            } else Chip(Icons.Outlined.Inbox, "Inbox", c.muted, Color.Transparent)
+            } else Chip(Icons.Outlined.Inbox, stringResource(R.string.view_inbox), c.muted, Color.Transparent)
             parsed.repeat?.let { Chip(Icons.Rounded.Repeat, Format.repeatLabel(it), c.ink2, Color.Transparent) }
             if (parsed.time != null) Chip(Icons.Outlined.NotificationsNone, Format.remindLabel(remind), c.ink2, Color.Transparent) {
                 val opts = Format.REMIND_OPTIONS
@@ -155,7 +158,7 @@ fun QuickAddContent(defaultDate: LocalDate?, defaultRemind: Int?, onAdd: (Task) 
 
         Row(Modifier.fillMaxWidth().padding(top = 10.dp)) {
             Spacer(Modifier.weight(1f))
-            PrimaryButton("Tambah", enabled = parsed.title.isNotBlank() && !submitted) { submit() }
+            PrimaryButton(stringResource(R.string.qa_add), enabled = parsed.title.isNotBlank() && !submitted) { submit() }
         }
     }
 }

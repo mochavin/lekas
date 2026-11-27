@@ -1,5 +1,8 @@
 package app.lekas.widget
 
+import app.lekas.R
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import android.appwidget.AppWidgetManager
 import android.graphics.Rect
 import android.os.Bundle
@@ -137,7 +140,7 @@ private fun WidgetMenu(anchor: Rect?, current: String?, onPick: (ListView) -> Un
                             null, tint = if (selected) c.accent else c.ink2, modifier = Modifier.size(19.dp),
                         )
                         Text(
-                            v.title, modifier = Modifier.weight(1f).padding(start = 12.dp), fontSize = 14.5.sp,
+                            stringResource(v.title), modifier = Modifier.weight(1f).padding(start = 12.dp), fontSize = 14.5.sp,
                             color = if (selected) c.accent else c.ink,
                             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
                         )

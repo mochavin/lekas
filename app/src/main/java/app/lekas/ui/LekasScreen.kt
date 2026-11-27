@@ -1,5 +1,8 @@
 package app.lekas.ui
 
+import app.lekas.R
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
@@ -108,12 +111,13 @@ fun LekasScreen(vm: MainViewModel, quickAddRequest: MutableState<Boolean>, openT
     }
 
     val snackbar = remember { SnackbarHostState() }
+    val undoLabel = stringResource(R.string.action_undo)
     val scope = rememberCoroutineScope()
     LaunchedEffect(Unit) {
         vm.messages.collect { u ->
             scope.launch {
                 snackbar.currentSnackbarData?.dismiss()
-                val r = snackbar.showSnackbar(u.message, actionLabel = "Urungkan", duration = SnackbarDuration.Short)
+                val r = snackbar.showSnackbar(u.message, actionLabel = undoLabel, duration = SnackbarDuration.Short)
                 if (r == SnackbarResult.ActionPerformed) vm.undo(u)
             }
         }
@@ -124,12 +128,12 @@ fun LekasScreen(vm: MainViewModel, quickAddRequest: MutableState<Boolean>, openT
     Box(Modifier.fillMaxSize().background(c.bg)) {
         Column(Modifier.fillMaxSize().statusBarsPadding()) {
             Header(
-                title = view.title,
+                title = stringResource(view.title),
                 subtitle = when (view) {
                     ListView.Today -> Format.longDate(today)
-                    ListView.Upcoming -> "${open.count { it.date != null }} tugas terjadwal"
-                    ListView.Inbox -> "${open.count { it.date == null }} tugas tanpa tanggal"
-                    ListView.Done -> "${done.size} tugas selesai"
+                    ListView.Upcoming -> open.count { it.date != null }.let { pluralStringResource(R.plurals.sub_scheduled, it, it) }
+                    ListView.Inbox -> open.count { it.date == null }.let { pluralStringResource(R.plurals.sub_inbox, it, it) }
+                    ListView.Done -> pluralStringResource(R.plurals.sub_done, done.size, done.size)
                 },
                 doneActive = view == ListView.Done,
                 onDone = { view = if (view == ListView.Done) ListView.Today else ListView.Done },
@@ -151,9 +155,9 @@ fun LekasScreen(vm: MainViewModel, quickAddRequest: MutableState<Boolean>, openT
                         item("empty") {
                             Box(Modifier.animateItem()) {
                                 when (v) {
-                                    ListView.Today -> Empty("Semua beres.", "Nikmati harimu.")
-                                    ListView.Inbox -> Empty("Inbox kosong.", "Tugas tanpa tanggal muncul di sini.")
-                                    else -> Empty("Belum ada.", "Tugas yang kamu selesaikan tersimpan di sini.")
+                                    ListView.Today -> Empty(stringResource(R.string.empty_today_title), stringResource(R.string.empty_today_body))
+                                    ListView.Inbox -> Empty(stringResource(R.string.empty_inbox_title), stringResource(R.string.empty_inbox_body))
+                                    else -> Empty(stringResource(R.string.empty_done_title), stringResource(R.string.empty_done_body))
                                 }
                             }
                         }
@@ -161,7 +165,7 @@ fun LekasScreen(vm: MainViewModel, quickAddRequest: MutableState<Boolean>, openT
                     sections.forEach { s ->
                         if (s.label.isNotEmpty()) item("h-${s.key}") {
                             SectionHeader(
-                                s.label, muted = s.muted, action = if (s.overdue) "Jadwalkan ulang" else null,
+                                s.label, muted = s.muted, action = if (s.overdue) stringResource(R.string.action_reschedule) else null,
                                 modifier = Modifier.animateItem(),
                             ) { showReschedule = true }
                         }
@@ -178,7 +182,7 @@ fun LekasScreen(vm: MainViewModel, quickAddRequest: MutableState<Boolean>, openT
                     }
                     if (v == ListView.Today && doneToday > 0) item("done-footer") {
                         Text(
-                            "$doneToday selesai hari ini →", fontSize = 12.sp, color = c.muted, textAlign = TextAlign.Center,
+                            pluralStringResource(R.plurals.done_today_footer, doneToday, doneToday) + " →", fontSize = 12.sp, color = c.muted, textAlign = TextAlign.Center,
                             modifier = Modifier.animateItem().fillMaxWidth().padding(top = 18.dp)
                                 .clickable { view = ListView.Done }.padding(10.dp),
                         )
@@ -202,7 +206,7 @@ fun LekasScreen(vm: MainViewModel, quickAddRequest: MutableState<Boolean>, openT
                     .size(56.dp).shadow(10.dp, RoundedCornerShape(18.dp)).clip(RoundedCornerShape(18.dp))
                     .background(c.fab).clickable(interactionSource = press, indication = null) { quickAdd = true },
                 contentAlignment = Alignment.Center,
-            ) { Icon(Icons.Rounded.Add, "Tambah tugas", tint = c.fabInk) }
+            ) { Icon(Icons.Rounded.Add, stringResource(R.string.cd_add_task), tint = c.fabInk) }
         }
 
         SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 70.dp)) { data ->
@@ -251,8 +255,8 @@ private fun Header(title: String, subtitle: String, doneActive: Boolean, onDone:
             }
         }
         val doneTint by animateColorAsState(if (doneActive) c.accent else c.ink2, label = "doneTint")
-        IconButton(onClick = onDone) { Icon(Icons.Outlined.TaskAlt, "Tugas selesai", tint = doneTint) }
-        IconButton(onClick = onSettings) { Icon(Icons.Outlined.Tune, "Pengaturan", tint = c.ink2) }
+        IconButton(onClick = onDone) { Icon(Icons.Outlined.TaskAlt, stringResource(R.string.cd_completed), tint = doneTint) }
+        IconButton(onClick = onSettings) { Icon(Icons.Outlined.Tune, stringResource(R.string.cd_settings), tint = c.ink2) }
     }
 }
 
@@ -275,9 +279,9 @@ private fun BottomNav(view: ListView, onSelect: (ListView) -> Unit) {
             horizontalArrangement = Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            NavItem(Icons.Outlined.Today, "Hari ini", view == ListView.Today) { onSelect(ListView.Today) }
-            NavItem(Icons.Outlined.CalendarMonth, "Akan datang", view == ListView.Upcoming) { onSelect(ListView.Upcoming) }
-            NavItem(Icons.Outlined.Inbox, "Inbox", view == ListView.Inbox) { onSelect(ListView.Inbox) }
+            NavItem(Icons.Outlined.Today, stringResource(R.string.view_today), view == ListView.Today) { onSelect(ListView.Today) }
+            NavItem(Icons.Outlined.CalendarMonth, stringResource(R.string.view_upcoming), view == ListView.Upcoming) { onSelect(ListView.Upcoming) }
+            NavItem(Icons.Outlined.Inbox, stringResource(R.string.view_inbox), view == ListView.Inbox) { onSelect(ListView.Inbox) }
         }
     }
 }
@@ -309,11 +313,11 @@ private fun RescheduleSheet(today: LocalDate, onPick: (LocalDate) -> Unit, onDis
     val pick = { d: LocalDate -> scope.launch { state.hide() }.invokeOnCompletion { onPick(d) } }
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = state, containerColor = c.sheet, dragHandle = { BottomSheetDefaults.DragHandle(color = c.line) }) {
         Column(Modifier.navigationBarsPadding().padding(horizontal = 22.dp).padding(bottom = 16.dp)) {
-            Text("Jadwalkan ulang", style = SerifTitle.copy(fontSize = 26.sp), color = c.ink)
-            Text("Pindahkan semua tugas terlambat ke…", fontSize = 12.5.sp, color = c.muted, modifier = Modifier.padding(top = 4.dp, bottom = 6.dp))
-            FieldRow(Icons.Outlined.Today, "Hari ini", Format.dayName(today.dayOfWeek)) { pick(today) }
-            FieldRow(Icons.Outlined.CalendarMonth, "Besok", Format.dayName(today.plusDays(1).dayOfWeek)) { pick(today.plusDays(1)) }
-            FieldRow(Icons.Outlined.CalendarMonth, "Minggu depan", Format.shortDate(nextMonday, today)) { pick(nextMonday) }
+            Text(stringResource(R.string.resched_title), style = SerifTitle.copy(fontSize = 26.sp), color = c.ink)
+            Text(stringResource(R.string.resched_body), fontSize = 12.5.sp, color = c.muted, modifier = Modifier.padding(top = 4.dp, bottom = 6.dp))
+            FieldRow(Icons.Outlined.Today, stringResource(R.string.rel_today), Format.dayName(today.dayOfWeek)) { pick(today) }
+            FieldRow(Icons.Outlined.CalendarMonth, stringResource(R.string.rel_tomorrow), Format.dayName(today.plusDays(1).dayOfWeek)) { pick(today.plusDays(1)) }
+            FieldRow(Icons.Outlined.CalendarMonth, stringResource(R.string.next_week), Format.shortDate(nextMonday, today)) { pick(nextMonday) }
         }
     }
 }

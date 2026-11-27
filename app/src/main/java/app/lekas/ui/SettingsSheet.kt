@@ -1,5 +1,16 @@
 package app.lekas.ui
 
+import app.lekas.domain.Strings
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.Spacer
+import androidx.annotation.RequiresApi
+import android.os.LocaleList
+import android.os.Build
+import android.app.LocaleManager
+import app.lekas.R
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -71,17 +82,17 @@ fun SettingsSheet(
             Modifier.fillMaxWidth().navigationBarsPadding().verticalScroll(rememberScrollState())
                 .padding(horizontal = 22.dp).padding(bottom = 20.dp)
         ) {
-            Text("Pengaturan", style = SerifTitle.copy(fontSize = 28.sp), color = c.ink)
+            Text(stringResource(R.string.settings_title), style = SerifTitle.copy(fontSize = 28.sp), color = c.ink)
 
-            Group("Tampilan")
-            Text("Tema", fontSize = 14.sp, color = c.ink, modifier = Modifier.padding(top = 10.dp, bottom = 8.dp))
+            Group(stringResource(R.string.group_appearance))
+            Text(stringResource(R.string.theme), fontSize = 14.sp, color = c.ink, modifier = Modifier.padding(top = 10.dp, bottom = 8.dp))
             Row(
                 Modifier.clip(RoundedCornerShape(50)).border(1.dp, c.line, RoundedCornerShape(50)).padding(3.dp),
             ) {
                 ThemeMode.entries.forEach { m ->
                     val on = settings.theme == m
                     Text(
-                        m.label, fontSize = 13.sp, color = if (on) c.ink else c.muted,
+                        stringResource(m.label), fontSize = 13.sp, color = if (on) c.ink else c.muted,
                         fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
                         modifier = Modifier.clip(RoundedCornerShape(50))
                             .background(if (on) c.line else c.sheet)
@@ -91,14 +102,14 @@ fun SettingsSheet(
                 }
             }
 
-            Text("Ukuran teks", fontSize = 14.sp, color = c.ink, modifier = Modifier.padding(top = 18.dp, bottom = 8.dp))
+            Text(stringResource(R.string.text_size), fontSize = 14.sp, color = c.ink, modifier = Modifier.padding(top = 18.dp, bottom = 8.dp))
             Row(
                 Modifier.clip(RoundedCornerShape(50)).border(1.dp, c.line, RoundedCornerShape(50)).padding(3.dp),
             ) {
                 TextScale.entries.forEach { t ->
                     val on = settings.textScale == t
                     Text(
-                        t.label, fontSize = 13.sp, color = if (on) c.ink else c.muted,
+                        stringResource(t.label), fontSize = 13.sp, color = if (on) c.ink else c.muted,
                         fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
                         modifier = Modifier.clip(RoundedCornerShape(50))
                             .background(if (on) c.line else c.sheet)
@@ -108,7 +119,7 @@ fun SettingsSheet(
                 }
             }
 
-            Text("Warna aksen", fontSize = 14.sp, color = c.ink, modifier = Modifier.padding(top = 18.dp, bottom = 10.dp))
+            Text(stringResource(R.string.accent), fontSize = 14.sp, color = c.ink, modifier = Modifier.padding(top = 18.dp, bottom = 10.dp))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 AccentColor.entries.forEach { a ->
                     val on = settings.accent == a
@@ -120,21 +131,26 @@ fun SettingsSheet(
                                 .padding(4.dp).clip(CircleShape).background(color)
                                 .clickable { onChange { it.copy(accent = a) } },
                             contentAlignment = Alignment.Center,
-                        ) { if (on) Icon(Icons.Rounded.Check, a.label, tint = c.bg, modifier = Modifier.size(16.dp)) }
-                        Text(a.label, fontSize = 10.5.sp, color = if (on) c.ink else c.muted, modifier = Modifier.padding(top = 4.dp))
+                        ) { if (on) Icon(Icons.Rounded.Check, stringResource(a.label), tint = c.bg, modifier = Modifier.size(16.dp)) }
+                        Text(stringResource(a.label), fontSize = 10.5.sp, color = if (on) c.ink else c.muted, modifier = Modifier.padding(top = 4.dp))
                     }
                 }
             }
 
-            Group("Pengingat")
-            ChoiceRow(null, "Pengingat bawaan", settings.defaultRemind, Format.REMIND_OPTIONS, { Format.remindLabel(it) }) { v ->
+            if (Build.VERSION.SDK_INT >= 33) {
+                Spacer(Modifier.height(14.dp))
+                LanguageRow()
+            }
+
+            Group(stringResource(R.string.group_reminders))
+            ChoiceRow(null, stringResource(R.string.default_reminder), settings.defaultRemind, Format.REMIND_OPTIONS, { Format.remindLabel(it) }) { v ->
                 onChange { it.copy(defaultRemind = v) }
             }
             Column {
                 Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text("Ringkasan pagi", fontSize = 14.sp, color = c.ink)
-                        Text("Notifikasi daftar tugas hari ini", fontSize = 11.5.sp, color = c.muted)
+                        Text(stringResource(R.string.morning_summary), fontSize = 14.sp, color = c.ink)
+                        Text(stringResource(R.string.morning_summary_desc), fontSize = 11.5.sp, color = c.muted)
                     }
                     Switch(
                         checked = settings.morningSummary,
@@ -147,29 +163,29 @@ fun SettingsSheet(
                 }
                 HorizontalDivider(color = c.line)
             }
-            FieldRow(null, "Jam ringkasan", Format.hm(settings.morningTime), enabled = settings.morningSummary) { pickMorning = true }
+            FieldRow(null, stringResource(R.string.morning_time), Format.hm(settings.morningTime), enabled = settings.morningSummary) { pickMorning = true }
 
-            Group("Riwayat selesai")
-            ChoiceRow(null, "Simpan riwayat", settings.keepDays, Format.KEEP_OPTIONS, { Format.keepLabel(it) }) { v ->
+            Group(stringResource(R.string.group_history))
+            ChoiceRow(null, stringResource(R.string.keep_history), settings.keepDays, Format.KEEP_OPTIONS, { Format.keepLabel(it) }) { v ->
                 onChange { it.copy(keepDays = v) }
             }
             TextButton(onClick = { confirmClear = true }, modifier = Modifier.padding(top = 6.dp)) {
-                Text("Hapus riwayat sekarang", color = c.over)
+                Text(stringResource(R.string.clear_history), color = c.over)
             }
 
-            Group("Lainnya")
-            FieldRow(null, "Format jam", "24 jam", enabled = false) {}
-            FieldRow(null, "Awal minggu", "Senin", enabled = false) {}
+            Group(stringResource(R.string.group_other))
+            FieldRow(null, stringResource(R.string.time_format), stringResource(R.string.time_24h), enabled = false) {}
+            FieldRow(null, stringResource(R.string.week_start), Format.dayName(java.time.DayOfWeek.MONDAY), enabled = false) {}
         }
     }
 
     if (confirmClear) AlertDialog(
         onDismissRequest = { confirmClear = false },
         containerColor = c.sheet,
-        title = { Text("Hapus semua riwayat?", color = c.ink) },
-        text = { Text("Tugas yang sudah selesai akan dihapus permanen.", color = c.ink2) },
-        confirmButton = { TextButton(onClick = { onClearHistory(); confirmClear = false }) { Text("Hapus", color = c.over) } },
-        dismissButton = { TextButton(onClick = { confirmClear = false }) { Text("Batal", color = c.ink2) } },
+        title = { Text(stringResource(R.string.clear_history_title), color = c.ink) },
+        text = { Text(stringResource(R.string.clear_history_body), color = c.ink2) },
+        confirmButton = { TextButton(onClick = { onClearHistory(); confirmClear = false }) { Text(stringResource(R.string.delete), color = c.over) } },
+        dismissButton = { TextButton(onClick = { confirmClear = false }) { Text(stringResource(R.string.cancel), color = c.ink2) } },
     )
 
     if (pickMorning) {
@@ -182,9 +198,9 @@ fun SettingsSheet(
                     val t = LocalTime.of(state.hour, state.minute)
                     onChange { it.copy(morningTime = t) }
                     pickMorning = false
-                }) { Text("OK", color = c.accent) }
+                }) { Text(stringResource(R.string.ok), color = c.accent) }
             },
-            dismissButton = { TextButton(onClick = { pickMorning = false }) { Text("Batal", color = c.ink2) } },
+            dismissButton = { TextButton(onClick = { pickMorning = false }) { Text(stringResource(R.string.cancel), color = c.ink2) } },
             text = { TimePicker(state) },
         )
     }
@@ -196,4 +212,26 @@ private fun Group(label: String) {
         label.uppercase(), fontSize = 11.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.8.sp,
         color = Lekas.colors.muted, modifier = Modifier.padding(top = 24.dp, bottom = 2.dp),
     )
+}
+
+/** Bahasa aplikasi (Android 13+): ikuti sistem, English, atau Bahasa Indonesia. */
+@RequiresApi(33)
+@Composable
+private fun LanguageRow() {
+    val context = LocalContext.current
+    val manager = remember { context.getSystemService(LocaleManager::class.java) }
+    val current = manager.applicationLocales.takeIf { !it.isEmpty }?.get(0)?.language
+        ?.let { if (it == "id") "in" else it }
+    ChoiceRow(
+        null, stringResource(R.string.language), current, listOf(null, "en", "in"),
+        labelOf = {
+            when (it) {
+                null -> Strings.get(R.string.language_system)
+                "en" -> "English"
+                else -> "Bahasa Indonesia"
+            }
+        },
+    ) { tag ->
+        manager.applicationLocales = if (tag == null) LocaleList.getEmptyLocaleList() else LocaleList.forLanguageTags(tag)
+    }
 }
