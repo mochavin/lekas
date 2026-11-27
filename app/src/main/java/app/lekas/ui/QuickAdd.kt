@@ -1,5 +1,26 @@
 package app.lekas.ui
 
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.Alignment
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.MutableTransitionState
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.AnimatedVisibility
+import androidx.activity.compose.BackHandler
 import app.lekas.R
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -21,13 +42,9 @@ import androidx.compose.material.icons.outlined.CalendarToday
 import androidx.compose.material.icons.outlined.Inbox
 import androidx.compose.material.icons.outlined.NotificationsNone
 import androidx.compose.material.icons.rounded.Repeat
-import androidx.compose.material3.BottomSheetDefaults
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -54,8 +71,6 @@ import app.lekas.data.Task
 import app.lekas.domain.Format
 import app.lekas.domain.QuickParser
 import app.lekas.ui.theme.Lekas
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.LocalDateTime
 
@@ -73,18 +88,51 @@ private data class Highlight(val ranges: List<IntRange>, val fg: Color, val bg: 
 @Composable
 fun QuickAddSheet(defaultDate: LocalDate?, defaultRemind: Int?, onAdd: (Task) -> Unit, onDismiss: () -> Unit) {
     val c = Lekas.colors
-    val state = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    val scope = rememberCoroutineScope()
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = state,
-        containerColor = c.sheet,
-        dragHandle = { BottomSheetDefaults.DragHandle(color = c.line) },
-    ) {
-        QuickAddContent(defaultDate, defaultRemind) { task ->
-            onAdd(task)
-            // Tutup dengan animasi setelah tugas ditambahkan.
-            scope.launch { state.hide() }.invokeOnCompletion { onDismiss() }
+    val keyboard = LocalSoftwareKeyboardController.current
+    val visible = remember { MutableTransitionState(false).apply { targetState = true } }
+    var closing by remember { mutableStateOf(false) }
+    fun close() {
+        if (closing) return
+        closing = true
+        keyboard?.hide()
+        visible.targetState = false
+    }
+    // Setelah animasi keluar selesai, baru benar-benar ditutup.
+    LaunchedEffect(visible.isIdle, visible.currentState) {
+        if (closing && visible.isIdle && !visible.currentState) onDismiss()
+    }
+    BackHandler { close() }
+
+    // Panel sendiri (bukan ModalBottomSheet) yang menempel di atas keyboard lewat insets IME,
+    // jadi panel dan keyboard naik bersamaan dalam satu gerakan.
+    Box(Modifier.fillMaxSize()) {
+        AnimatedVisibility(visible, enter = fadeIn(tween(200)), exit = fadeOut(tween(180))) {
+            Box(
+                Modifier.fillMaxSize().background(Color.Black.copy(alpha = if (c.isDark) 0.5f else 0.28f))
+                    .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { close() }
+            )
+        }
+        AnimatedVisibility(
+            visible,
+            modifier = Modifier.align(Alignment.BottomCenter)
+                .windowInsetsPadding(WindowInsets.ime.union(WindowInsets.navigationBars)),
+            enter = fadeIn(tween(160)) + slideInVertically(tween(240, easing = FastOutSlowInEasing)) { it / 2 },
+            exit = fadeOut(tween(140)) + slideOutVertically(tween(180)) { it / 3 },
+        ) {
+            Column(
+                Modifier.fillMaxWidth()
+                    .shadow(16.dp, RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp))
+                    .clip(RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp))
+                    .background(c.sheet)
+                    .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}
+                    .padding(top = 10.dp)
+            ) {
+                Box(Modifier.align(Alignment.CenterHorizontally).size(width = 36.dp, height = 4.dp).clip(RoundedCornerShape(2.dp)).background(c.line))
+                QuickAddContent(defaultDate, defaultRemind) { task ->
+                    onAdd(task)
+                    close()
+                }
+            }
         }
     }
 }
@@ -106,7 +154,7 @@ fun QuickAddContent(defaultDate: LocalDate?, defaultRemind: Int?, onAdd: (Task) 
     val date = if (manualDate.first) manualDate.second else parsed.date ?: defaultDate
     val remind = if (remindTouched) remindOverride else defaultRemind
     val focus = remember { FocusRequester() }
-    LaunchedEffect(Unit) { delay(150); focus.requestFocus() }
+    LaunchedEffect(Unit) { focus.requestFocus() }
 
     fun submit() {
         if (parsed.title.isBlank() || submitted) return
@@ -120,7 +168,7 @@ fun QuickAddContent(defaultDate: LocalDate?, defaultRemind: Int?, onAdd: (Task) 
         )
     }
 
-    Column(Modifier.fillMaxWidth().navigationBarsPadding().imePadding().padding(horizontal = 20.dp).padding(bottom = 14.dp)) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(top = 6.dp, bottom = 14.dp)) {
         BasicTextField(
             value = value,
             onValueChange = { value = it },

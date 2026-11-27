@@ -215,14 +215,16 @@ fun LekasScreen(vm: MainViewModel, quickAddRequest: MutableState<Boolean>, openT
                 actionColor = c.fabInk, modifier = Modifier.padding(horizontal = 12.dp),
             )
         }
+
+        // Overlay tambah cepat di atas semua konten (ikut naik bersama keyboard).
+        if (quickAdd) QuickAddSheet(
+            defaultDate = if (view == ListView.Inbox) null else today,
+            defaultRemind = settings.defaultRemind,
+            onAdd = vm::add,
+            onDismiss = { quickAdd = false },
+        )
     }
 
-    if (quickAdd) QuickAddSheet(
-        defaultDate = if (view == ListView.Inbox) null else today,
-        defaultRemind = settings.defaultRemind,
-        onAdd = vm::add,
-        onDismiss = { quickAdd = false },
-    )
 
     editing?.let { id ->
         val t = open.find { it.id == id }
