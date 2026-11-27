@@ -38,6 +38,14 @@
             android:windowSoftInputMode="adjustResize|stateAlwaysVisible" />
 
         <activity
+            android:name=".ui.EditTaskActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:taskAffinity=""
+            android:theme="@style/Theme.Lekas.QuickAdd"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
             android:name=".widget.WidgetMenuActivity"
             android:excludeFromRecents="true"
             android:exported="false"

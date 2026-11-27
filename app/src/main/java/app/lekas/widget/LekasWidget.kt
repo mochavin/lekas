@@ -60,7 +60,7 @@ import app.lekas.domain.Format
 import app.lekas.domain.ListView
 import app.lekas.domain.TaskLists
 import app.lekas.reminders.Notifications
-import app.lekas.ui.MainActivity
+import app.lekas.ui.EditTaskActivity
 import app.lekas.ui.QuickAddActivity
 import app.lekas.ui.theme.ThemeMode
 import app.lekas.ui.theme.lekasColors
@@ -262,8 +262,7 @@ private fun TaskRowW(item: WidgetItem.Item, checked: Boolean, c: WidgetColors, t
             Column(
                 GlanceModifier.defaultWeight().padding(top = 11.dp, bottom = 10.dp).clickable(
                     actionStartActivity(
-                        Intent(context, MainActivity::class.java).setData(Notifications.taskUri(t.id))
-                            .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                        Intent(context, EditTaskActivity::class.java).setData(Notifications.taskUri(t.id))
                     )
                 ),
             ) {
