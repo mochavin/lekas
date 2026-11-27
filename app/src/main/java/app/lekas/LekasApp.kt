@@ -6,6 +6,7 @@ import app.lekas.data.SettingsStore
 import app.lekas.data.TaskRepository
 import app.lekas.reminders.Notifications
 import app.lekas.reminders.ReminderScheduler
+import app.lekas.widget.LekasWidget
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -25,6 +26,14 @@ class LekasApp : Application() {
         repo.listeners += { changed, removed ->
             changed.forEach { ReminderScheduler.schedule(this, it) }
             removed.forEach { ReminderScheduler.cancel(this, it) }
+            LekasWidget.refresh(this)
+        }
+
+        // Widget ikut berubah saat tema atau warna aksen diganti.
+        appScope.launch {
+            settings.flow.map { it.theme to it.accent }.distinctUntilChanged().collect {
+                LekasWidget.refresh(this@LekasApp)
+            }
         }
 
         appScope.launch {
