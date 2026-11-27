@@ -19,12 +19,12 @@ import androidx.compose.material.icons.outlined.Inbox
 import androidx.compose.material.icons.outlined.NotificationsNone
 import androidx.compose.material.icons.rounded.Repeat
 import androidx.compose.material3.BottomSheetDefaults
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -34,9 +34,9 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -51,6 +51,7 @@ import app.lekas.domain.Format
 import app.lekas.domain.QuickParser
 import app.lekas.ui.theme.Lekas
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.LocalDateTime
 
@@ -65,21 +66,22 @@ private data class Highlight(val ranges: List<IntRange>, val fg: Color, val bg: 
     }
 }
 
-private val HINTS = listOf(
-    "beli susu tom", "rapat besok jam 3 sore", "gym every mon 6:30", "bayar listrik jumat 19.00",
-    "laporan 25 des", "telpon ibu in 2h", "olahraga setiap hari 06:00",
-)
-
 @Composable
 fun QuickAddSheet(defaultDate: LocalDate?, defaultRemind: Int?, onAdd: (Task) -> Unit, onDismiss: () -> Unit) {
     val c = Lekas.colors
+    val state = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val scope = rememberCoroutineScope()
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        sheetState = state,
         containerColor = c.sheet,
         dragHandle = { BottomSheetDefaults.DragHandle(color = c.line) },
     ) {
-        QuickAddContent(defaultDate, defaultRemind, onAdd)
+        QuickAddContent(defaultDate, defaultRemind) { task ->
+            onAdd(task)
+            // Tutup dengan animasi setelah tugas ditambahkan.
+            scope.launch { state.hide() }.invokeOnCompletion { onDismiss() }
+        }
     }
 }
 
@@ -89,7 +91,8 @@ fun QuickAddContent(defaultDate: LocalDate?, defaultRemind: Int?, onAdd: (Task) 
     var value by remember { mutableStateOf(TextFieldValue("")) }
     var remindOverride by remember { mutableStateOf<Int?>(null) }
     var remindTouched by remember { mutableStateOf(false) }
-    var lastAdded by remember { mutableStateOf<String?>(null) }
+    var submitted by remember { mutableStateOf(false) }
+    val keyboard = LocalSoftwareKeyboardController.current
     val parsed = remember(value.text) { QuickParser.parse(value.text, LocalDateTime.now()) }
     val today = LocalDate.now()
     val date = parsed.date ?: defaultDate
@@ -98,16 +101,15 @@ fun QuickAddContent(defaultDate: LocalDate?, defaultRemind: Int?, onAdd: (Task) 
     LaunchedEffect(Unit) { delay(150); focus.requestFocus() }
 
     fun submit() {
-        if (parsed.title.isBlank()) return
+        if (parsed.title.isBlank() || submitted) return
+        submitted = true
+        keyboard?.hide()
         onAdd(
             Task(
                 title = parsed.title, date = date, time = parsed.time, repeat = parsed.repeat,
                 remindMinutes = if (parsed.time != null) remind else null,
             )
         )
-        lastAdded = "${parsed.title} · ${if (date != null) Format.dateLabel(date, parsed.time, today) else "Inbox"}"
-        value = TextFieldValue("")
-        remindTouched = false
     }
 
     Column(Modifier.fillMaxWidth().navigationBarsPadding().imePadding().padding(horizontal = 20.dp).padding(bottom = 14.dp)) {
@@ -123,14 +125,14 @@ fun QuickAddContent(defaultDate: LocalDate?, defaultRemind: Int?, onAdd: (Task) 
             modifier = Modifier.fillMaxWidth().focusRequester(focus).padding(vertical = 8.dp),
             decorationBox = { inner ->
                 Box {
-                    if (value.text.isEmpty()) Text("mis. Bayar listrik jumat 19:00", fontSize = 17.sp, color = c.muted)
+                    if (value.text.isEmpty()) Text("Tugas baru", fontSize = 17.sp, color = c.muted)
                     inner()
                 }
             },
         )
 
         FlowRow(
-            Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 12.dp),
+            Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 4.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
@@ -151,21 +153,9 @@ fun QuickAddContent(defaultDate: LocalDate?, defaultRemind: Int?, onAdd: (Task) 
             }
         }
 
-        lastAdded?.let { Text("✓ Ditambahkan: $it", fontSize = 12.sp, color = c.accent, modifier = Modifier.padding(bottom = 10.dp)) }
-
-        if (value.text.isEmpty()) {
-            HorizontalDivider(color = c.line)
-            Text("Coba:", fontSize = 11.sp, color = c.muted, modifier = Modifier.padding(top = 10.dp, bottom = 6.dp))
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                HINTS.forEach { h ->
-                    Chip(null, h, c.ink2, c.line) { value = TextFieldValue(h, TextRange(h.length)) }
-                }
-            }
-        }
-
-        Row(Modifier.fillMaxWidth().padding(top = 14.dp)) {
+        Row(Modifier.fillMaxWidth().padding(top = 10.dp)) {
             Spacer(Modifier.weight(1f))
-            PrimaryButton("Tambah", enabled = parsed.title.isNotBlank()) { submit() }
+            PrimaryButton("Tambah", enabled = parsed.title.isNotBlank() && !submitted) { submit() }
         }
     }
 }
