@@ -1,6 +1,22 @@
 package app.lekas.ui
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -37,6 +53,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
@@ -50,7 +67,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -102,7 +119,6 @@ fun LekasScreen(vm: MainViewModel, quickAddRequest: MutableState<Boolean>, openT
         }
     }
 
-    val sections = remember(view, open, done, today) { TaskLists.sections(view, open, done, today) }
     val doneToday = remember(done, today) { TaskLists.doneToday(done, today) }
 
     Box(Modifier.fillMaxSize().background(c.bg)) {
@@ -120,48 +136,74 @@ fun LekasScreen(vm: MainViewModel, quickAddRequest: MutableState<Boolean>, openT
                 onSettings = { showSettings = true },
             )
 
-            LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(bottom = 96.dp)) {
-                if (view != ListView.Upcoming && sections.all { it.tasks.isEmpty() }) {
-                    item("empty") {
-                        when (view) {
-                            ListView.Today -> Empty("Semua beres.", "Nikmati harimu.")
-                            ListView.Inbox -> Empty("Inbox kosong.", "Tugas tanpa tanggal muncul di sini.")
-                            else -> Empty("Belum ada.", "Tugas yang kamu selesaikan tersimpan di sini.")
+            AnimatedContent(
+                targetState = view,
+                modifier = Modifier.weight(1f),
+                transitionSpec = {
+                    (fadeIn(tween(220, delayMillis = 70)) + slideInVertically(tween(260, delayMillis = 70)) { it / 30 })
+                        .togetherWith(fadeOut(tween(90)))
+                },
+                label = "view",
+            ) { v ->
+                val sections = remember(v, open, done, today) { TaskLists.sections(v, open, done, today) }
+                LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 96.dp)) {
+                    if (v != ListView.Upcoming && sections.all { it.tasks.isEmpty() }) {
+                        item("empty") {
+                            Box(Modifier.animateItem()) {
+                                when (v) {
+                                    ListView.Today -> Empty("Semua beres.", "Nikmati harimu.")
+                                    ListView.Inbox -> Empty("Inbox kosong.", "Tugas tanpa tanggal muncul di sini.")
+                                    else -> Empty("Belum ada.", "Tugas yang kamu selesaikan tersimpan di sini.")
+                                }
+                            }
                         }
                     }
-                }
-                sections.forEach { s ->
-                    if (s.label.isNotEmpty()) item("h-${s.key}") {
-                        SectionHeader(s.label, muted = s.muted, action = if (s.overdue) "Jadwalkan ulang" else null) {
-                            showReschedule = true
+                    sections.forEach { s ->
+                        if (s.label.isNotEmpty()) item("h-${s.key}") {
+                            SectionHeader(
+                                s.label, muted = s.muted, action = if (s.overdue) "Jadwalkan ulang" else null,
+                                modifier = Modifier.animateItem(),
+                            ) { showReschedule = true }
+                        }
+                        items(s.tasks, key = { "t-${it.id}" }) { t ->
+                            TaskRow(
+                                task = t, today = today, now = now, timeOnly = s.timeOnly,
+                                modifier = Modifier.animateItem(),
+                                onCheck = { if (t.done) vm.reopen(t.id) else vm.complete(t.id) },
+                                onClick = { editing = t.id },
+                                onSwipeRight = { vm.moveTo(t.id, today.plusDays(1)) },
+                                onSwipeLeft = { vm.delete(t.id) },
+                            )
                         }
                     }
-                    items(s.tasks, key = { "t-${s.key}-${it.id}" }) { t ->
-                        TaskRow(
-                            task = t, today = today, now = now, timeOnly = s.timeOnly,
-                            onCheck = { if (t.done) vm.reopen(t.id) else vm.complete(t.id) },
-                            onClick = { editing = t.id },
-                            onSwipeRight = { vm.moveTo(t.id, today.plusDays(1)) },
-                            onSwipeLeft = { vm.delete(t.id) },
+                    if (v == ListView.Today && doneToday > 0) item("done-footer") {
+                        Text(
+                            "$doneToday selesai hari ini →", fontSize = 12.sp, color = c.muted, textAlign = TextAlign.Center,
+                            modifier = Modifier.animateItem().fillMaxWidth().padding(top = 18.dp)
+                                .clickable { view = ListView.Done }.padding(10.dp),
                         )
                     }
-                }
-                if (view == ListView.Today && doneToday > 0) item("done-footer") {
-                    Text(
-                        "$doneToday selesai hari ini →", fontSize = 12.sp, color = c.muted, textAlign = TextAlign.Center,
-                        modifier = Modifier.fillMaxWidth().padding(top = 18.dp).clickable { view = ListView.Done }.padding(10.dp),
-                    )
                 }
             }
             BottomNav(view) { view = it }
         }
 
-        if (view != ListView.Done) Box(
-            Modifier.align(Alignment.BottomEnd).navigationBarsPadding().padding(end = 18.dp, bottom = 78.dp)
-                .size(56.dp).shadow(10.dp, RoundedCornerShape(18.dp)).clip(RoundedCornerShape(18.dp))
-                .background(c.fab).clickable { quickAdd = true },
-            contentAlignment = Alignment.Center,
-        ) { Icon(Icons.Rounded.Add, "Tambah tugas", tint = c.fabInk) }
+        AnimatedVisibility(
+            visible = view != ListView.Done,
+            modifier = Modifier.align(Alignment.BottomEnd).navigationBarsPadding().padding(end = 18.dp, bottom = 78.dp),
+            enter = scaleIn(spring(dampingRatio = 0.7f, stiffness = Spring.StiffnessMediumLow)) + fadeIn(),
+            exit = scaleOut(tween(140)) + fadeOut(tween(140)),
+        ) {
+            val press = remember { MutableInteractionSource() }
+            val pressed by press.collectIsPressedAsState()
+            val scale by animateFloatAsState(if (pressed) 0.92f else 1f, spring(stiffness = Spring.StiffnessMedium), label = "fab")
+            Box(
+                Modifier.graphicsLayer { scaleX = scale; scaleY = scale }
+                    .size(56.dp).shadow(10.dp, RoundedCornerShape(18.dp)).clip(RoundedCornerShape(18.dp))
+                    .background(c.fab).clickable(interactionSource = press, indication = null) { quickAdd = true },
+                contentAlignment = Alignment.Center,
+            ) { Icon(Icons.Rounded.Add, "Tambah tugas", tint = c.fabInk) }
+        }
 
         SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 70.dp)) { data ->
             Snackbar(
@@ -203,10 +245,13 @@ private fun Header(title: String, subtitle: String, doneActive: Boolean, onDone:
     val c = Lekas.colors
     Row(Modifier.fillMaxWidth().padding(start = 22.dp, end = 10.dp, top = 16.dp, bottom = 8.dp), verticalAlignment = Alignment.Bottom) {
         Column(Modifier.weight(1f)) {
-            Text(title, style = SerifTitle, color = c.ink)
-            Text(subtitle, fontSize = 12.sp, color = c.muted, modifier = Modifier.padding(top = 4.dp))
+            Crossfade(title, animationSpec = tween(200), label = "title") { Text(it, style = SerifTitle, color = c.ink) }
+            Crossfade(subtitle, animationSpec = tween(200), label = "subtitle") {
+                Text(it, fontSize = 12.sp, color = c.muted, modifier = Modifier.padding(top = 4.dp))
+            }
         }
-        IconButton(onClick = onDone) { Icon(Icons.Outlined.TaskAlt, "Tugas selesai", tint = if (doneActive) c.accent else c.ink2) }
+        val doneTint by animateColorAsState(if (doneActive) c.accent else c.ink2, label = "doneTint")
+        IconButton(onClick = onDone) { Icon(Icons.Outlined.TaskAlt, "Tugas selesai", tint = doneTint) }
         IconButton(onClick = onSettings) { Icon(Icons.Outlined.Tune, "Pengaturan", tint = c.ink2) }
     }
 }
@@ -244,9 +289,14 @@ private fun NavItem(icon: ImageVector, label: String, on: Boolean, onClick: () -
         Modifier.width(96.dp).clip(RoundedCornerShape(12.dp)).clickable(onClick = onClick).padding(vertical = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Icon(icon, label, tint = if (on) c.ink else c.muted, modifier = Modifier.size(22.dp))
-        Text(label, fontSize = 10.5.sp, color = if (on) c.ink else c.muted, fontWeight = if (on) FontWeight.Medium else FontWeight.Normal)
-        Box(Modifier.padding(top = 2.dp).size(4.dp).clip(CircleShape).background(if (on) c.accent else Color.Transparent))
+        val tint by animateColorAsState(if (on) c.ink else c.muted, tween(200), label = "navTint")
+        val dot by animateFloatAsState(if (on) 1f else 0f, spring(dampingRatio = 0.6f), label = "navDot")
+        Icon(icon, label, tint = tint, modifier = Modifier.size(22.dp))
+        Text(label, fontSize = 10.5.sp, color = tint, fontWeight = if (on) FontWeight.Medium else FontWeight.Normal)
+        Box(
+            Modifier.padding(top = 2.dp).size(4.dp).graphicsLayer { scaleX = dot; scaleY = dot; alpha = dot }
+                .clip(CircleShape).background(c.accent)
+        )
     }
 }
 
@@ -254,13 +304,16 @@ private fun NavItem(icon: ImageVector, label: String, on: Boolean, onClick: () -
 private fun RescheduleSheet(today: LocalDate, onPick: (LocalDate) -> Unit, onDismiss: () -> Unit) {
     val c = Lekas.colors
     val nextMonday = today.with(TemporalAdjusters.next(DayOfWeek.MONDAY))
-    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = c.sheet, dragHandle = { BottomSheetDefaults.DragHandle(color = c.line) }) {
+    val state = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val scope = rememberCoroutineScope()
+    val pick = { d: LocalDate -> scope.launch { state.hide() }.invokeOnCompletion { onPick(d) } }
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = state, containerColor = c.sheet, dragHandle = { BottomSheetDefaults.DragHandle(color = c.line) }) {
         Column(Modifier.navigationBarsPadding().padding(horizontal = 22.dp).padding(bottom = 16.dp)) {
             Text("Jadwalkan ulang", style = SerifTitle.copy(fontSize = 26.sp), color = c.ink)
             Text("Pindahkan semua tugas terlambat ke…", fontSize = 12.5.sp, color = c.muted, modifier = Modifier.padding(top = 4.dp, bottom = 6.dp))
-            FieldRow(Icons.Outlined.Today, "Hari ini", Format.dayName(today.dayOfWeek)) { onPick(today) }
-            FieldRow(Icons.Outlined.CalendarMonth, "Besok", Format.dayName(today.plusDays(1).dayOfWeek)) { onPick(today.plusDays(1)) }
-            FieldRow(Icons.Outlined.CalendarMonth, "Minggu depan", Format.shortDate(nextMonday, today)) { onPick(nextMonday) }
+            FieldRow(Icons.Outlined.Today, "Hari ini", Format.dayName(today.dayOfWeek)) { pick(today) }
+            FieldRow(Icons.Outlined.CalendarMonth, "Besok", Format.dayName(today.plusDays(1).dayOfWeek)) { pick(today.plusDays(1)) }
+            FieldRow(Icons.Outlined.CalendarMonth, "Minggu depan", Format.shortDate(nextMonday, today)) { pick(nextMonday) }
         }
     }
 }

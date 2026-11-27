@@ -29,6 +29,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -42,6 +43,7 @@ import app.lekas.data.Repeat
 import app.lekas.data.Task
 import app.lekas.domain.Format
 import app.lekas.ui.theme.Lekas
+import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
@@ -65,9 +67,18 @@ fun EditSheet(
     var pickDate by remember { mutableStateOf(false) }
     var pickTime by remember { mutableStateOf(false) }
 
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val scope = rememberCoroutineScope()
+    var closing by remember { mutableStateOf(false) }
+    fun close(then: () -> Unit) {
+        if (closing) return
+        closing = true
+        scope.launch { sheetState.hide() }.invokeOnCompletion { then() }
+    }
+
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        sheetState = sheetState,
         containerColor = c.sheet,
         dragHandle = { BottomSheetDefaults.DragHandle(color = c.line) },
     ) {
@@ -100,7 +111,7 @@ fun EditSheet(
             ) { remind = it }
 
             Row(Modifier.fillMaxWidth().padding(top = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                TextButton(onClick = onDelete) { Text("Hapus tugas", color = c.over) }
+                TextButton(onClick = { close(onDelete) }) { Text("Hapus tugas", color = c.over) }
                 if (date != null || time != null) TextButton(onClick = { date = null; time = null; repeat = null }) {
                     Text("Hapus tanggal", color = c.ink2)
                 }
@@ -108,7 +119,8 @@ fun EditSheet(
                 PrimaryButton("Simpan", enabled = title.isNotBlank()) {
                     val d = date ?: if (time != null || repeat != null) today else null
                     val r = repeat?.let { if (it is Repeat.Weekly && d != null) Repeat.Weekly(d.dayOfWeek) else it }
-                    onSave(task.copy(title = title.trim(), date = d, time = time, repeat = r, remindMinutes = if (time != null) remind else null))
+                    val updated = task.copy(title = title.trim(), date = d, time = time, repeat = r, remindMinutes = if (time != null) remind else null)
+                    close { onSave(updated) }
                 }
             }
         }

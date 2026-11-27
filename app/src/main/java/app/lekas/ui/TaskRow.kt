@@ -1,5 +1,7 @@
 package app.lekas.ui
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -28,6 +30,8 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
@@ -48,6 +52,7 @@ fun TaskRow(
     today: LocalDate,
     now: LocalTime,
     timeOnly: Boolean,
+    modifier: Modifier = Modifier,
     onCheck: () -> Unit,
     onClick: () -> Unit,
     onSwipeRight: (() -> Unit)? = null,
@@ -57,9 +62,11 @@ fun TaskRow(
     var checking by remember(task.id, task.date) { mutableStateOf(false) }
     val check by rememberUpdatedState(onCheck)
     LaunchedEffect(checking) {
-        if (checking) { delay(350); check() }
+        if (checking) { delay(380); check() }
     }
     val done = task.done || checking
+    val haptic = LocalHapticFeedback.current
+    val titleColor by animateColorAsState(if (done) c.muted else c.ink, tween(200), label = "title")
 
     val content: @Composable () -> Unit = {
         Row(
@@ -67,11 +74,14 @@ fun TaskRow(
                 .padding(start = 10.dp, end = 18.dp),
             verticalAlignment = Alignment.Top,
         ) {
-            CheckCircle(done, onClick = { if (task.done) onCheck() else checking = true }, modifier = Modifier.padding(top = 2.dp))
+            CheckCircle(done, onClick = {
+                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                if (task.done) onCheck() else if (!checking) checking = true
+            }, modifier = Modifier.padding(top = 2.dp))
             Column(Modifier.weight(1f).padding(top = 11.dp, bottom = 11.dp, start = 2.dp)) {
                 Text(
                     task.title, fontSize = 15.sp, lineHeight = 20.sp,
-                    color = if (done) c.muted else c.ink,
+                    color = titleColor,
                     textDecoration = if (done) TextDecoration.LineThrough else null,
                 )
                 Meta(task, today, now, timeOnly)
@@ -79,11 +89,14 @@ fun TaskRow(
         }
     }
 
-    Column {
+    Column(modifier) {
         if (onSwipeRight != null && onSwipeLeft != null && !task.done) {
             val right by rememberUpdatedState(onSwipeRight)
             val left by rememberUpdatedState(onSwipeLeft)
             val state = rememberSwipeToDismissBoxState(positionalThreshold = { it * 0.35f })
+            LaunchedEffect(state.targetValue) {
+                if (state.targetValue != SwipeToDismissBoxValue.Settled) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+            }
             LaunchedEffect(state.currentValue) {
                 when (state.currentValue) {
                     SwipeToDismissBoxValue.StartToEnd -> { right(); state.snapTo(SwipeToDismissBoxValue.Settled) }

@@ -1,5 +1,14 @@
 package app.lekas.ui
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -20,6 +29,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -28,6 +38,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -37,24 +48,41 @@ import app.lekas.ui.theme.Lekas
 @Composable
 fun CheckCircle(checked: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val c = Lekas.colors
+    val fill by animateColorAsState(if (checked) c.accent else Color.Transparent, tween(160), label = "fill")
+    val ring by animateColorAsState(if (checked) c.accent else c.muted, tween(160), label = "ring")
+    val pop = remember { Animatable(1f) }
+    LaunchedEffect(checked) {
+        if (checked) {
+            pop.animateTo(1.18f, tween(90))
+            pop.animateTo(1f, spring(dampingRatio = 0.45f, stiffness = Spring.StiffnessMedium))
+        }
+    }
     Box(
         modifier.size(40.dp).clip(CircleShape).clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Box(
-            Modifier.size(20.dp).clip(CircleShape)
-                .then(if (checked) Modifier.background(c.accent) else Modifier.border(1.5.dp, c.muted, CircleShape)),
+            Modifier.size(20.dp).graphicsLayer { scaleX = pop.value; scaleY = pop.value }
+                .clip(CircleShape).background(fill).border(1.5.dp, ring, CircleShape),
             contentAlignment = Alignment.Center,
         ) {
-            if (checked) Icon(Icons.Rounded.Check, null, tint = c.bg, modifier = Modifier.size(13.dp))
+            AnimatedVisibility(checked, enter = scaleIn(tween(160)) + fadeIn(tween(120)), exit = fadeOut(tween(100))) {
+                Icon(Icons.Rounded.Check, null, tint = c.bg, modifier = Modifier.size(13.dp))
+            }
         }
     }
 }
 
 @Composable
-fun SectionHeader(label: String, muted: Boolean = false, action: String? = null, onAction: () -> Unit = {}) {
+fun SectionHeader(
+    label: String,
+    muted: Boolean = false,
+    action: String? = null,
+    modifier: Modifier = Modifier,
+    onAction: () -> Unit = {},
+) {
     val c = Lekas.colors
-    Column {
+    Column(modifier) {
         Row(
             Modifier.fillMaxWidth().padding(start = 22.dp, end = 12.dp, top = 16.dp, bottom = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
