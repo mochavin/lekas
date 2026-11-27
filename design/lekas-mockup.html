@@ -1,0 +1,639 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lekas Mockup</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<style>
+  .stage{
+    --bg:#FAFAF7; --surface:#FFFFFF; --ink:#1B1B1A; --ink2:#55554F; --muted:#9A9993; --line:#ECEAE4;
+    --acc-l:#9C7A45; --acc-d:#CDAA70; --accent:var(--acc-l); --over:#B04A3E; --fab:#1B1B1A; --fab-ink:#F4EFE6;
+    --sheet:#FFFFFF; --scrim:rgba(0,0,0,.28);
+    --accent-soft:color-mix(in srgb, var(--accent) 16%, transparent);
+    font-family:Inter, var(--font-sans, system-ui), sans-serif;
+    color:var(--foreground, #222);
+  }
+  .stage[data-theme="dark"]{
+    --bg:#111110; --surface:#191918; --ink:#EDEBE6; --ink2:#B5B3AC; --muted:#7D7B75; --line:#262523;
+    --accent:var(--acc-d); --over:#E07A6C; --fab:#EDEBE6; --fab-ink:#191918;
+    --sheet:#1E1E1D; --scrim:rgba(0,0,0,.5);
+  }
+  *{box-sizing:border-box}
+  button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
+  .controls{display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;margin:4px 0 18px}
+  .seg{display:inline-flex;border:1px solid var(--border,#ddd);border-radius:999px;padding:3px}
+  .seg button{padding:5px 12px;border-radius:999px;font-size:12.5px;color:var(--muted-foreground,#777)}
+  .seg button.on{background:var(--secondary,#eee);color:var(--foreground,#111)}
+  .ghost{font-size:12.5px;padding:6px 12px;border-radius:999px;border:1px solid var(--border,#ddd);color:var(--muted-foreground,#777)}
+  .phones{display:flex;gap:28px;justify-content:center;flex-wrap:wrap}
+  .col{display:flex;flex-direction:column;align-items:center;gap:10px}
+  .cap{font-size:12.5px;color:var(--muted-foreground,#777)}
+  .phone{width:330px;height:690px;border-radius:46px;padding:9px;background:#0d0d0d;box-shadow:0 1px 0 #333 inset,0 20px 40px -20px rgba(0,0,0,.5)}
+  .screen{position:relative;width:100%;height:100%;border-radius:38px;overflow:hidden;background:var(--bg);color:var(--ink);display:flex;flex-direction:column}
+  .status{height:34px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:6px 26px 0;font-size:12.5px;font-weight:600;font-variant-numeric:tabular-nums}
+  .status .ic{display:flex;gap:5px;align-items:center;opacity:.85}
+  svg{display:block}
+  /* app */
+  .hdr{padding:10px 22px 8px;display:flex;align-items:flex-end;justify-content:space-between}
+  .hdr h1{font-family:"Instrument Serif",Georgia,serif;font-weight:400;font-size:34px;line-height:1;margin:0;letter-spacing:-.2px}
+  .hdr .sub{font-size:12px;color:var(--muted);margin-top:6px}
+  .iconbtn{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;color:var(--ink2)}
+  .iconbtn:hover{background:var(--line)}
+  .list{flex:1;overflow-y:auto;padding:4px 0 90px;scrollbar-width:none}
+  .list::-webkit-scrollbar{display:none}
+  .sec{display:flex;justify-content:space-between;align-items:baseline;padding:16px 22px 6px;font-size:12px;font-weight:600;letter-spacing:.02em;color:var(--ink2);border-bottom:1px solid var(--line)}
+  .sec.empty{color:var(--muted);font-weight:500}
+  .sec .act{color:var(--accent);font-weight:600;font-size:12px}
+  .row{position:relative;overflow:hidden;border-bottom:1px solid var(--line)}
+  .swipe-bg{position:absolute;inset:0;display:flex;justify-content:space-between;align-items:center;padding:0 20px;font-size:12px;font-weight:600;color:var(--bg);background:var(--accent)}
+  .row.to-left .swipe-bg{background:var(--over)}
+  .row.to-left .swipe-bg .l,.row:not(.to-left) .swipe-bg .r{visibility:hidden}
+  .row-inner{position:relative;display:flex;gap:12px;align-items:flex-start;padding:12px 18px 12px 20px;background:var(--bg);touch-action:pan-y;transition:transform .2s ease;cursor:pointer;user-select:none}
+  .check{flex:none;width:20px;height:20px;border-radius:50%;border:1.5px solid var(--muted);margin-top:1px;display:grid;place-items:center;color:transparent;transition:.15s}
+  .check:hover{border-color:var(--accent);color:var(--accent)}
+  .row.done .check{background:var(--accent);border-color:var(--accent);color:var(--bg)}
+  .row.done .title{text-decoration:line-through;color:var(--muted)}
+  .body{flex:1;min-width:0}
+  .title{font-size:14.5px;line-height:1.35;word-wrap:break-word}
+  .meta{display:flex;gap:10px;align-items:center;margin-top:4px;font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+  .meta span{display:inline-flex;gap:4px;align-items:center}
+  .meta .due.today{color:var(--accent)}
+  .meta .due.over{color:var(--over)}
+  .emptystate{text-align:center;padding:70px 30px;color:var(--muted)}
+  .emptystate .big{font-family:"Instrument Serif",Georgia,serif;font-style:italic;font-size:28px;color:var(--ink2);margin-bottom:6px}
+  .nav{position:absolute;left:0;right:0;bottom:0;height:64px;display:flex;justify-content:space-around;align-items:center;background:var(--bg);border-top:1px solid var(--line);padding-bottom:6px}
+  .nav button{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10.5px;color:var(--muted);width:80px}
+  .nav button.on{color:var(--ink)}
+  .nav button.on::after{content:"";width:4px;height:4px;border-radius:50%;background:var(--accent);margin-top:1px}
+  .fab{position:absolute;right:18px;bottom:78px;width:52px;height:52px;border-radius:18px;background:var(--fab);color:var(--fab-ink);display:grid;place-items:center;box-shadow:0 8px 20px -8px rgba(0,0,0,.45)}
+  /* sheets */
+  .scrim{position:absolute;inset:0;background:var(--scrim);opacity:0;pointer-events:none;transition:.2s;z-index:20}
+  .scrim.on{opacity:1;pointer-events:auto}
+  .sheet{position:absolute;left:0;right:0;bottom:0;background:var(--sheet);border-radius:22px 22px 0 0;padding:16px 18px 22px;transform:translateY(105%);transition:transform .24s cubic-bezier(.2,.8,.2,1);z-index:21;box-shadow:0 -10px 30px -10px rgba(0,0,0,.25)}
+  .sheet.on{transform:none}
+  .grab{width:36px;height:4px;border-radius:2px;background:var(--line);margin:-6px auto 12px}
+  .qa-field{position:relative;font-size:16px;line-height:24px}
+  .qa-field input,.qa-field .mirror{width:100%;font:inherit;font-family:Inter,system-ui,sans-serif;padding:6px 0;border:0;white-space:pre;letter-spacing:0}
+  .qa-field input{position:relative;background:transparent;color:transparent;caret-color:var(--ink);outline:none;z-index:1}
+  .qa-field input::placeholder{color:var(--muted)}
+  .qa-field .mirror{position:absolute;inset:0;overflow:hidden;color:var(--ink);pointer-events:none}
+  .hl{background:var(--accent-soft);color:var(--accent);border-radius:4px}
+  .chips{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 12px;min-height:28px}
+  .chip{display:inline-flex;gap:5px;align-items:center;font-size:12px;padding:5px 10px;border-radius:999px;border:1px solid var(--line);color:var(--ink2)}
+  .chip.date{border-color:transparent;background:var(--accent-soft);color:var(--accent)}
+  .chip.faint{color:var(--muted)}
+  button.chip:hover{border-color:var(--accent)}
+  .hints{display:flex;gap:6px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:12px}
+  .hints .lbl{font-size:11px;color:var(--muted);width:100%;margin-bottom:2px}
+  .hints button{font-size:11.5px;padding:4px 9px;border-radius:8px;background:var(--line);color:var(--ink2)}
+  .qa-foot{display:flex;justify-content:flex-end;margin-top:12px}
+  .primary{background:var(--fab);color:var(--fab-ink);border-radius:12px;padding:9px 16px;font-size:13px;font-weight:600}
+  .primary:disabled{opacity:.35;cursor:default}
+  .field{display:flex;justify-content:space-between;align-items:center;padding:11px 0;border-bottom:1px solid var(--line);font-size:13.5px;gap:12px}
+  .field label{color:var(--ink2);display:flex;gap:8px;align-items:center}
+  .field input,.field select{font:inherit;font-size:13px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:5px 8px;max-width:160px;color-scheme:light dark}
+  .edit-title{width:100%;font:inherit;font-size:18px;font-weight:500;border:0;background:transparent;color:var(--ink);outline:none;padding:4px 0 10px}
+  .sheet-foot{display:flex;justify-content:space-between;align-items:center;margin-top:16px}
+  .danger{color:var(--over);font-size:13px;font-weight:500}
+  .sheet h3{margin:0 0 6px;font-family:"Instrument Serif",Georgia,serif;font-weight:400;font-size:24px}
+  .opt{display:block;width:100%;text-align:left;padding:13px 2px;border-bottom:1px solid var(--line);font-size:14px}
+  .opt small{float:right;color:var(--muted);font-size:12px}
+  .toggle{width:38px;height:22px;border-radius:999px;background:var(--line);position:relative;transition:.2s}
+  .toggle::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:var(--surface);box-shadow:0 1px 2px rgba(0,0,0,.3);transition:.2s}
+  .toggle.on{background:var(--accent)} .toggle.on::after{left:19px}
+  .toast{position:absolute;left:14px;right:14px;bottom:80px;background:var(--fab);color:var(--fab-ink);border-radius:12px;padding:11px 14px;font-size:13px;display:flex;justify-content:space-between;align-items:center;transform:translateY(20px);opacity:0;pointer-events:none;transition:.2s;z-index:30}
+  .toast.on{transform:none;opacity:1;pointer-events:auto}
+  .toast button{color:var(--fab-ink);text-decoration:underline;text-underline-offset:3px;font-weight:600;font-size:13px}
+  /* home screen */
+  .home{background:radial-gradient(120% 70% at 80% 0%,#4b3b26 0%,transparent 60%),radial-gradient(90% 60% at 0% 100%,#2b3344 0%,transparent 60%),linear-gradient(160deg,#1a1917,#0f0f12);color:#fff}
+  .home .status{color:#fff}
+  .widget{margin:14px 14px 0;border-radius:24px;background:var(--surface);color:var(--ink);overflow:hidden;display:flex;flex-direction:column;height:468px;box-shadow:0 12px 30px -12px rgba(0,0,0,.6)}
+  .w-hdr{display:flex;justify-content:space-between;align-items:center;padding:12px 12px 10px 18px;border-bottom:1px solid var(--line);position:relative}
+  .w-title{display:flex;gap:4px;align-items:center;font-weight:600;font-size:14.5px}
+  .w-title svg{color:var(--accent)}
+  .w-add{width:34px;height:34px;border-radius:50%;background:var(--fab);color:var(--fab-ink);display:grid;place-items:center}
+  .w-menu{position:absolute;top:44px;left:12px;background:var(--sheet);border:1px solid var(--line);border-radius:12px;padding:4px;z-index:5;box-shadow:0 10px 24px -10px rgba(0,0,0,.4);display:none}
+  .w-menu.on{display:block}
+  .w-menu button{display:block;width:100%;text-align:left;padding:8px 14px;font-size:13px;border-radius:8px}
+  .w-menu button:hover{background:var(--line)}
+  .widget .list{padding-bottom:6px}
+  .widget .sec{padding:12px 18px 6px}
+  .widget .row-inner{background:var(--surface);padding:10px 16px}
+  .widget .title{font-size:13.5px}
+  .apps{margin-top:auto;padding:0 22px 30px;display:grid;grid-template-columns:repeat(4,1fr);gap:16px 10px;text-align:center;font-size:10.5px}
+  .app{display:flex;flex-direction:column;align-items:center;gap:6px;color:rgba(255,255,255,.9)}
+  .app i{width:52px;height:52px;border-radius:16px;display:grid;place-items:center;background:rgba(255,255,255,.14)}
+  .app i.lekas{color:var(--acc-d);background:#1B1B1A;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
+  .notif{position:absolute;top:40px;left:10px;right:10px;background:var(--sheet);color:var(--ink);border-radius:20px;padding:12px 14px;z-index:40;transform:translateY(-140%);transition:transform .3s cubic-bezier(.2,.8,.2,1);box-shadow:0 12px 30px -10px rgba(0,0,0,.6)}
+  .notif.on{transform:none}
+  .notif .top{display:flex;gap:6px;align-items:center;font-size:11px;color:var(--muted)}
+  .notif .t{font-size:14px;font-weight:600;margin:6px 0 2px}
+  .notif .s{font-size:12.5px;color:var(--ink2)}
+  .notif .acts{display:flex;gap:18px;margin-top:10px;font-size:12.5px;font-weight:600;color:var(--accent)}
+  .sw{width:22px;height:22px;border-radius:50%;background:var(--c);box-shadow:inset 0 0 0 1px rgba(128,128,128,.3)}
+  .sw.on{outline:2px solid var(--ink,currentColor);outline-offset:2px}
+  .swatches{display:flex;gap:9px;align-items:center}
+  .controls .sw.on{outline-color:var(--foreground,#111)}
+  .donefoot{display:block;margin:18px auto 0;font-size:12px;color:var(--muted);padding:6px 12px;border-radius:999px}
+  .donefoot:hover{background:var(--line)}
+  .meta .doneat{color:var(--muted)}
+  .hdr .acts{display:flex;gap:2px}
+  .iconbtn.on{color:var(--accent)}
+  .mini-logo{color:var(--acc-d);width:16px;height:16px;border-radius:5px;background:#1B1B1A;display:grid;place-items:center}
+</style>
+</head>
+<body>
+<div class="stage" id="stage">
+  <div class="controls">
+    <div class="seg" id="themeSeg">
+      <button data-t="system">Ikuti sistem</button><button data-t="light">Terang</button><button data-t="dark">Gelap</button>
+    </div>
+    <div class="swatches" id="accentSeg" title="Warna aksen"></div>
+    <button class="ghost" id="notifDemo">Coba notifikasi</button>
+    <button class="ghost" id="reset">Reset contoh</button>
+  </div>
+  <div class="phones">
+    <div class="col">
+      <div class="phone"><div class="screen" id="appScreen">
+        <div class="status"><span class="clock">--:--</span><span class="ic" data-ic="status"></span></div>
+        <div class="hdr">
+          <div><h1 id="viewTitle">Hari ini</h1><div class="sub" id="viewSub"></div></div>
+          <div class="acts"><button class="iconbtn" id="openDone" aria-label="Tugas selesai" data-ic="done"></button><button class="iconbtn" id="openSettings" aria-label="Pengaturan" data-ic="gear"></button></div>
+        </div>
+        <div class="list" id="appList"></div>
+        <button class="fab" id="appFab" aria-label="Tambah tugas" data-ic="plus"></button>
+        <nav class="nav" id="nav">
+          <button data-v="today"><span data-ic="sun"></span>Hari ini</button>
+          <button data-v="upcoming"><span data-ic="cal"></span>Akan datang</button>
+          <button data-v="inbox"><span data-ic="inbox"></span>Inbox</button>
+        </nav>
+      </div></div>
+      <div class="cap">Aplikasi · geser kanan = besok, geser kiri = hapus</div>
+    </div>
+    <div class="col">
+      <div class="phone"><div class="screen home" id="homeScreen">
+        <div class="status"><span class="clock">--:--</span><span class="ic" data-ic="status"></span></div>
+        <div class="widget">
+          <div class="w-hdr">
+            <button class="w-title" id="wTitle"><span id="wTitleText">Akan datang</span><span data-ic="chev"></span></button>
+            <button class="w-add" id="wAdd" aria-label="Tambah tugas" data-ic="plus"></button>
+            <div class="w-menu" id="wMenu">
+              <button data-v="today">Hari ini</button><button data-v="upcoming">Akan datang</button><button data-v="inbox">Inbox</button>
+            </div>
+          </div>
+          <div class="list" id="wList"></div>
+        </div>
+        <div class="apps">
+          <div class="app"><i></i>Kalender</div><div class="app"><i></i>Pesan</div><div class="app"><i></i>Kamera</div>
+          <div class="app"><i class="lekas" data-ic="logo"></i>Lekas</div>
+        </div>
+        <div class="notif" id="notif"></div>
+      </div></div>
+      <div class="cap">Widget home screen (4×5)</div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ---------- icons ---------- */
+const I = {
+  plus:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
+  done:'<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M8.3 12.3l2.5 2.5 5-5.2"/></svg>',
+  gear:'<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>',
+  sun:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16"/><text x="12" y="18" font-size="7" text-anchor="middle" fill="currentColor" stroke="none" font-family="Inter" font-weight="600">DAY</text></svg>',
+  cal:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>',
+  inbox:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M4 13l2.5-7h11L20 13v5a2 2 0 01-2 2H6a2 2 0 01-2-2z"/><path d="M4 13h4.5l1 2h5l1-2H20"/></svg>',
+  chev:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M7 10l5 5 5-5"/></svg>',
+  check:'<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+  dcal:'<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16"/></svg>',
+  rep:'<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 2l3 3-3 3"/><path d="M4 11V9a4 4 0 014-4h12M7 22l-3-3 3-3"/><path d="M20 13v2a4 4 0 01-4 4H4"/></svg>',
+  bell:'<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 16V11a6 6 0 1112 0v5l1.5 2h-15z"/><path d="M10 21h4"/></svg>',
+  logo:'<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+  status:'<svg width="14" height="12" viewBox="0 0 14 12" fill="currentColor"><rect x="0" y="8" width="2.4" height="4" rx=".6"/><rect x="3.8" y="5.5" width="2.4" height="6.5" rx=".6"/><rect x="7.6" y="3" width="2.4" height="9" rx=".6"/><rect x="11.4" y="0" width="2.4" height="12" rx=".6"/></svg><svg width="24" height="12" viewBox="0 0 24 12"><rect x=".5" y=".5" width="20" height="11" rx="3" fill="none" stroke="currentColor" opacity=".5"/><rect x="2" y="2" width="13" height="8" rx="1.6" fill="currentColor"/><rect x="21.5" y="4" width="1.6" height="4" rx=".8" fill="currentColor" opacity=".5"/></svg>'
+};
+function icons(root=document){ root.querySelectorAll('[data-ic]').forEach(el=>{ el.innerHTML=I[el.dataset.ic]; }); }
+
+/* ---------- date helpers ---------- */
+const DAYS=['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
+const MONS=['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
+const pad=n=>String(n).padStart(2,'0');
+const iso=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const fromIso=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const sod=d=>new Date(d.getFullYear(),d.getMonth(),d.getDate());
+const TODAY=()=>sod(new Date());
+const addDays=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
+const dd=(a,b)=>Math.round((sod(a)-sod(b))/864e5);
+const hm=d=>`${pad(d.getHours())}:${pad(d.getMinutes())}`;
+const nextDow=(dow,incl)=>{const t=TODAY();let k=(dow-t.getDay()+7)%7;if(k===0&&!incl)k=7;return addDays(t,k)};
+const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+/* ---------- semi-natural language parser (EN + ID) ---------- */
+const DOW={sun:0,sunday:0,minggu:0,ahad:0,mon:1,monday:1,senin:1,tue:2,tues:2,tuesday:2,selasa:2,wed:3,wednesday:3,rabu:3,thu:4,thur:4,thurs:4,thursday:4,kamis:4,fri:5,friday:5,jumat:5,"jum'at":5,sat:6,saturday:6,sabtu:6};
+const MON={jan:0,january:0,januari:0,feb:1,february:1,februari:1,mar:2,march:2,maret:2,apr:3,april:3,may:4,mei:4,jun:5,june:5,juni:5,jul:6,july:6,juli:6,aug:7,august:7,agu:7,agt:7,agustus:7,sep:8,sept:8,september:8,oct:9,october:9,okt:9,oktober:9,nov:10,november:10,dec:11,december:11,des:11,desember:11};
+const alt=o=>Object.keys(o).sort((a,b)=>b.length-a.length).join('|');
+const DOWRE=alt(DOW), MONRE=alt(MON);
+const B=s=>new RegExp(`(?<![\\p{L}\\d])(?:${s})(?![\\p{L}\\d])`,'giu');
+function partOfDay(h,p){
+  if(p==='pagi') return h===12?0:h;
+  if(p==='siang') return h<=5?h+12:h;
+  if(p==='sore') return h<12?h+12:h;
+  if(p==='malam') return h===12?0:(h>=5&&h<12?h+12:h);
+  return h;
+}
+function setDMY(s,d,m,y){
+  if(m<0||m>11||d<1||d>31) return false;
+  const t=TODAY(); let yr=y?(+y<100?2000+ +y:+y):t.getFullYear();
+  let x=new Date(yr,m,d); if(x.getDate()!==d) return false;
+  if(!y&&x<t) x=new Date(yr+1,m,d);
+  s.date=x;
+}
+const RULES=[
+  {k:'repeat',re:B(`(?:every|tiap|setiap)\\s+(day|hari\\s+kerja|hari|weekday|week|minggu|pekan|month|bulan|${DOWRE})|daily|harian|weekly|mingguan|monthly|bulanan`),fn(m,s){
+    const w=(m[1]||m[0]).replace(/\s+/g,' ');
+    if(['day','hari','daily','harian'].includes(w)) s.repeat={t:'day'};
+    else if(['weekday','hari kerja'].includes(w)) s.repeat={t:'weekday'};
+    else if(['week','minggu','pekan','weekly','mingguan'].includes(w)) s.repeat={t:'week'};
+    else if(['month','bulan','monthly','bulanan'].includes(w)) s.repeat={t:'month'};
+    else { s.repeat={t:'dow',dow:DOW[w]}; s._rd=nextDow(DOW[w],true); }
+  }},
+  {k:'date',re:B(`(?:in|dalam)\\s+(\\d+)\\s*(minutes|minute|mins|min|m|menit|hours|hour|hrs|hr|h|jam|days|day|d|hari|weeks|week|wk|w|minggu|pekan)(?:\\s+lagi)?|(\\d+)\\s*(menit|jam|hari|minggu|pekan)\\s+lagi`),fn(m,s){
+    const n=+(m[1]||m[3]), u=m[2]||m[4], now=new Date();
+    if(/^(m|min|mins|minute|minutes|menit)$/.test(u)){const t=new Date(+now+n*6e4);s.date=t;s.time=hm(t)}
+    else if(/^(h|hr|hrs|hour|hours|jam)$/.test(u)){const t=new Date(+now+n*36e5);s.date=t;s.time=hm(t)}
+    else if(/^(d|day|days|hari)$/.test(u)) s.date=addDays(TODAY(),n);
+    else s.date=addDays(TODAY(),7*n);
+  }},
+  {k:'date',re:B(`next\\s+week|minggu\\s+depan|pekan\\s+depan`),fn(m,s){s.date=nextDow(1,false)}},
+  {k:'date',re:B(`next\\s+month|bulan\\s+depan`),fn(m,s){const t=TODAY();s.date=new Date(t.getFullYear(),t.getMonth()+1,1)}},
+  {k:'date',re:B(`next\\s+(${DOWRE})|(${DOWRE})\\s+depan`),fn(m,s){let d=nextDow(DOW[m[1]||m[2]],false);if(dd(d,TODAY())<7&&d.getDay()>TODAY().getDay()&&TODAY().getDay()!==0)d=addDays(d,7);s.date=d}},
+  {k:'date',re:B(`today|tod|hari\\s+ini|hr\\s+ini`),fn(m,s){s.date=TODAY()}},
+  {k:'date',re:B(`tomorrow|tmrw|tmr|tom|besok|besuk|bsk|esok`),fn(m,s){s.date=addDays(TODAY(),1)}},
+  {k:'date',re:B(`lusa`),fn(m,s){s.date=addDays(TODAY(),2)}},
+  {k:'date',re:B(`(\\d{1,2})[/-](\\d{1,2})(?:[/-](\\d{2,4}))?`),fn(m,s){return setDMY(s,+m[1],+m[2]-1,m[3])}},
+  {k:'date',re:B(`(\\d{1,2})\\s+(${MONRE})(?:\\s+(\\d{4}))?`),fn(m,s){return setDMY(s,+m[1],MON[m[2]],m[3])}},
+  {k:'date',re:B(`(${MONRE})\\s+(\\d{1,2})(?:,?\\s+(\\d{4}))?`),fn(m,s){return setDMY(s,+m[2],MON[m[1]],m[3])}},
+  {k:'time',re:B(`(?:at\\s+|@\\s*)?(1[0-2]|0?[1-9])(?:[:.]([0-5]\\d))?\\s*(am|pm)`),fn(m,s){let h=+m[1]%12;if(m[3]==='pm')h+=12;s.time=`${pad(h)}:${m[2]||'00'}`}},
+  {k:'time',re:B(`(?:at\\s+|@\\s*|jam\\s+|pukul\\s+|pk\\.?\\s*)?([01]?\\d|2[0-3])[:.]([0-5]\\d)(?:\\s+(pagi|siang|sore|malam))?`),fn(m,s){s.time=`${pad(partOfDay(+m[1],m[3]))}:${m[2]}`}},
+  {k:'time',re:B(`(?:jam|pukul|pk\\.?|at|@)\\s*([01]?\\d|2[0-3])(?:\\s+(pagi|siang|sore|malam))?|([01]?\\d)\\s+(pagi|siang|sore|malam)`),fn(m,s){s.time=`${pad(partOfDay(+(m[1]||m[3]),m[2]||m[4]))}:00`}},
+  {k:'date',re:B(`(?:on\\s+|hari\\s+)?(${DOWRE})`),fn(m,s){s.date=nextDow(DOW[m[1]],true)}},
+];
+function parse(text){
+  const lower=text.toLowerCase(), st={date:null,time:null,repeat:null}, ranges=[];
+  for(const r of RULES){
+    r.re.lastIndex=0; let m;
+    while((m=r.re.exec(lower))){
+      const a=m.index,b=a+m[0].length;
+      if(b===a){r.re.lastIndex++;continue}
+      if(st[r.k]||ranges.some(([x,y])=>a<y&&b>x)) continue;
+      const snap={...st};
+      if(r.fn(m,st)===false){Object.assign(st,snap);continue}
+      ranges.push([a,b]);
+    }
+  }
+  if(st.repeat&&!st.date){
+    if(st._rd) st.date=st._rd;
+    else if(st.repeat.t==='weekday'){let d=TODAY();while(d.getDay()===0||d.getDay()===6)d=addDays(d,1);st.date=d}
+    else st.date=TODAY();
+  }
+  if(st.time&&!st.date) st.date=TODAY();
+  ranges.sort((x,y)=>x[0]-y[0]);
+  let title='',html='',p=0;
+  for(const [a,b] of ranges){title+=text.slice(p,a);html+=esc(text.slice(p,a))+`<span class="hl">${esc(text.slice(a,b))}</span>`;p=b}
+  title+=text.slice(p);html+=esc(text.slice(p));
+  return {title:title.replace(/\s+/g,' ').trim(),date:st.date?iso(st.date):null,time:st.time,repeat:st.repeat,html};
+}
+
+/* ---------- state ---------- */
+let tasks=[], seq=1, undoSnap=null;
+const settings={remind:0,morning:true,morningAt:'07:00',theme:'system',accent:'brass',keep:null};
+/* Satu-satunya tempat warna aksen: [terang, gelap]. Di Android ini jadi satu enum AccentColor. */
+const ACCENTS={brass:['Kuningan','#9C7A45','#CDAA70'],sage:['Sage','#5F7A5B','#9DB894'],navy:['Biru tua','#3E5C86','#8FA9D4'],terracotta:['Terakota','#B05A3C','#E0917A'],plum:['Plum','#7A4E73','#C49ABC'],mono:['Monokrom','#1B1B1A','#EDEBE6']};
+const KEEP=[[null,'Selamanya'],[7,'7 hari'],[30,'30 hari'],[90,'90 hari'],[365,'1 tahun']];
+let appView='today', wView='upcoming';
+function seed(){
+  const t=TODAY(), D=n=>iso(addDays(t,n));
+  seq=1;
+  tasks=[
+    {title:'Perpanjang SIM',date:D(-33)},
+    {title:'Belajar untuk sertifikasi cloud',date:D(-13)},
+    {title:'Kirim laporan mingguan',date:D(0),time:'17:30',remind:10},
+    {title:'Olahraga pagi',date:D(0),time:'06:00',repeat:{t:'day'},remind:0},
+    {title:'Balas email klien',date:D(0)},
+    {title:'Bayar listrik',date:D(2),time:'19:00',remind:60},
+    {title:'Makan malam keluarga',date:D(3),time:'19:00'},
+    {title:'Review anggaran bulanan',date:D(6),repeat:{t:'month'}},
+    {title:'Baca buku 20 halaman',date:null},
+    {title:'Ide: rak buku baru',date:null},
+    {title:'Beli galon',date:D(-1),done:true,doneAt:+addDays(new Date(),-1)-3600e3*2},
+    {title:'Bayar internet',date:D(-1),done:true,doneAt:+addDays(new Date(),-1)-3600e3*5},
+    {title:'Olahraga pagi',date:D(-1),time:'06:00',done:true,doneAt:+addDays(new Date(),-1)-3600e3*9},
+    {title:'Siapkan slide presentasi',date:D(0),done:true,doneAt:Date.now()-3600e3*3},
+    {title:'Servis motor',date:D(-4),done:true,doneAt:+addDays(new Date(),-3)},
+  ].map(x=>({id:seq++,time:null,repeat:null,remind:null,done:false,...x}));
+}
+const byOrder=(a,b)=>(a.date||'9').localeCompare(b.date||'9')||((a.time||'99')<(b.time||'99')?-1:(a.time||'99')>(b.time||'99')?1:0)||a.id-b.id;
+const dayOf=t=>t.date?dd(fromIso(t.date),TODAY()):null;
+
+const REP={day:'Setiap hari',weekday:'Setiap hari kerja',week:'Setiap minggu',month:'Setiap bulan'};
+const repLabel=r=>!r?'':r.t==='dow'?'Setiap '+DAYS[r.dow]:REP[r.t];
+const REM=[[null,'Tanpa pengingat'],[0,'Tepat waktu'],[5,'5 mnt sebelum'],[10,'10 mnt sebelum'],[15,'15 mnt sebelum'],[30,'30 mnt sebelum'],[60,'1 jam sebelum'],[1440,'1 hari sebelum']];
+const remLabel=v=>(REM.find(r=>r[0]===v)||REM[0])[1];
+const remShort=v=>v===0?'tepat':v>=1440?'1h':v>=60?(v/60)+'j':v+'m';
+function dateLabel(iso_,time,mode){
+  if(!iso_) return '';
+  const d=fromIso(iso_), n=dd(d,TODAY());
+  let s;
+  if(mode==='time'&&n>=0) s='';
+  else if(n===0) s='Hari ini'; else if(n===1) s='Besok'; else if(n===-1) s='Kemarin';
+  else if(n>1&&n<7) s=DAYS[d.getDay()];
+  else s=`${d.getDate()} ${MONS[d.getMonth()]}${d.getFullYear()!==TODAY().getFullYear()?' '+d.getFullYear():''}`;
+  if(time) s=(s?s+' ':'')+time;
+  return s;
+}
+function stepRepeat(t){
+  const r=t.repeat; let d=fromIso(t.date);
+  const step=x=>{
+    if(r.t==='day') return addDays(x,1);
+    if(r.t==='weekday'){let y=addDays(x,1);while(y.getDay()===0||y.getDay()===6)y=addDays(y,1);return y}
+    if(r.t==='week'||r.t==='dow') return addDays(x,7);
+    const y=new Date(x);y.setMonth(y.getMonth()+1);return y;
+  };
+  do{d=step(d)}while(d<=TODAY());
+  return iso(d);
+}
+
+/* ---------- rendering ---------- */
+function rowHtml(t,mode,swipe){
+  if(t.done){
+    const meta=`<span class="doneat">${I.check}Selesai ${hm(new Date(t.doneAt))}</span>${t.date?`<span>${I.dcal}${dateLabel(t.date,t.time)}</span>`:''}`;
+    return `<div class="row done" data-id="${t.id}"><div class="row-inner"><button class="check" aria-label="Buka lagi" title="Buka lagi">${I.check}</button><div class="body"><div class="title">${esc(t.title)}</div><div class="meta">${meta}</div></div></div></div>`;
+  }
+  const n=dayOf(t), now=hm(new Date());
+  const over=n!==null&&(n<0||(n===0&&t.time&&t.time<now));
+  const dl=dateLabel(t.date,t.time,mode);
+  let meta='';
+  if(dl) meta+=`<span class="due ${over?'over':n===0?'today':''}">${I.dcal}${dl}</span>`;
+  if(t.repeat) meta+=`<span>${I.rep}${mode==='time'?'':repLabel(t.repeat)}</span>`;
+  if(t.time&&t.remind!=null) meta+=`<span>${I.bell}${remShort(t.remind)}</span>`;
+  return `<div class="row" data-id="${t.id}">${swipe?'<div class="swipe-bg"><span class="l">→ Besok</span><span class="r">Hapus ←</span></div>':''}
+    <div class="row-inner"><button class="check" aria-label="Selesai">${I.check}</button>
+    <div class="body"><div class="title">${esc(t.title)}</div>${meta?`<div class="meta">${meta}</div>`:''}</div></div></div>`;
+}
+function sec(label,act,empty){return `<div class="sec${empty?' empty':''}"><span>${label}</span>${act?`<button class="act" data-act="resched">${act}</button>`:''}</div>`}
+function listHtml(view,swipe){
+  const open=tasks.filter(t=>!t.done).sort(byOrder);
+  const overdue=open.filter(t=>t.date&&dayOf(t)<0);
+  let h='';
+  const ovSec=()=>overdue.length?sec('Terlambat','Jadwalkan ulang')+overdue.map(t=>rowHtml(t,'full',swipe)).join(''):'';
+  if(view==='today'){
+    const td=open.filter(t=>dayOf(t)===0);
+    h+=ovSec();
+    if(overdue.length&&td.length) h+=sec(`${DAYS[TODAY().getDay()]}, ${TODAY().getDate()} ${MONS[TODAY().getMonth()]} · Hari ini`);
+    h+=td.map(t=>rowHtml(t,'time',swipe)).join('');
+    if(!overdue.length&&!td.length) h=`<div class="emptystate"><div class="big">Semua beres.</div>Nikmati harimu.</div>`;
+    const nd=tasks.filter(t=>t.done&&dd(new Date(t.doneAt),TODAY())===0).length;
+    if(nd&&swipe) h+=`<button class="donefoot" data-act="done">${nd} selesai hari ini →</button>`;
+  } else if(view==='done'){
+    const done=tasks.filter(t=>t.done).sort((a,b)=>b.doneAt-a.doneAt);
+    let last=null;
+    for(const t of done){
+      const d=sod(new Date(t.doneAt)), n=dd(d,TODAY());
+      if(last!==+d){last=+d;h+=sec(n===0?'Hari ini':n===-1?'Kemarin':`${DAYS[d.getDay()]}, ${d.getDate()} ${MONS[d.getMonth()]}`)}
+      h+=rowHtml(t,'full',false);
+    }
+    if(!done.length) h=`<div class="emptystate"><div class="big">Belum ada.</div>Tugas yang kamu selesaikan tersimpan di sini.</div>`;
+  } else if(view==='upcoming'){
+    h+=ovSec();
+    for(let i=0;i<14;i++){
+      const d=addDays(TODAY(),i), items=open.filter(t=>t.date===iso(d));
+      h+=sec(`${DAYS[d.getDay()]}, ${d.getDate()} ${MONS[d.getMonth()]}${i===0?' · Hari ini':i===1?' · Besok':''}`,null,!items.length);
+      h+=items.map(t=>rowHtml(t,'time',swipe)).join('');
+    }
+    const later=open.filter(t=>t.date&&dayOf(t)>=14);
+    if(later.length) h+=sec('Nanti')+later.map(t=>rowHtml(t,'full',swipe)).join('');
+  } else {
+    const ib=open.filter(t=>!t.date);
+    h+=ib.map(t=>rowHtml(t,'full',swipe)).join('')||`<div class="emptystate"><div class="big">Inbox kosong.</div>Tugas tanpa tanggal muncul di sini.</div>`;
+  }
+  return h;
+}
+const VT={today:'Hari ini',upcoming:'Akan datang',inbox:'Inbox',done:'Selesai'};
+function render(){
+  if(settings.keep!=null) tasks=tasks.filter(t=>!t.done||Date.now()-t.doneAt<settings.keep*864e5);
+  const T=TODAY();
+  document.getElementById('openDone').classList.toggle('on',appView==='done');
+  document.getElementById('viewTitle').textContent=VT[appView];
+  const cnt=v=>tasks.filter(t=>v==='done'?t.done:!t.done&&(v==='inbox'?!t.date:t.date)).length;
+  document.getElementById('viewSub').textContent=appView==='today'?`${DAYS[T.getDay()]}, ${T.getDate()} ${MONS[T.getMonth()]} ${T.getFullYear()}`:`${cnt(appView)} tugas`;
+  document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===appView));
+  const al=document.getElementById('appList'); al.innerHTML=listHtml(appView,true);
+  al.querySelectorAll('.row:not(.done)').forEach(bindSwipe);
+  document.getElementById('wTitleText').textContent=VT[wView];
+  document.getElementById('wList').innerHTML=listHtml(wView,false);
+}
+
+/* ---------- actions ---------- */
+const snap=()=>{undoSnap=JSON.stringify({tasks,seq})};
+const find=id=>tasks.find(t=>t.id===+id);
+function complete(id,rowEl,screen){
+  const t=find(id); if(!t) return;
+  snap(); rowEl&&rowEl.classList.add('done');
+  setTimeout(()=>{
+    if(t.repeat){
+      tasks.push({...t,id:seq++,repeat:null,done:true,doneAt:Date.now(),fromId:t.id});
+      t.date=stepRepeat(t);toast(screen,`Berikutnya: ${dateLabel(t.date,t.time)}`,true);
+    } else {t.done=true;t.doneAt=Date.now();toast(screen,'Selesai',true)}
+    render();
+  },380);
+}
+function toast(screen,msg,undo){
+  let el=screen.querySelector('.toast');
+  if(!el){el=document.createElement('div');el.className='toast';screen.appendChild(el)}
+  el.innerHTML=`<span>${esc(msg)}</span>${undo?'<button>Urungkan</button>':''}`;
+  el.classList.add('on');
+  const b=el.querySelector('button'); if(b) b.onclick=()=>{if(undoSnap){({tasks,seq}=JSON.parse(undoSnap));undoSnap=null;render()}el.classList.remove('on')};
+  clearTimeout(el._t); el._t=setTimeout(()=>el.classList.remove('on'),3200);
+}
+function reopen(id){
+  const t=find(id); if(!t) return; snap();
+  const src=t.fromId&&find(t.fromId);
+  if(src&&!src.done){src.date=t.date;tasks=tasks.filter(x=>x!==t)}
+  else{t.done=false;delete t.doneAt;delete t.fromId}
+  render(); toast(appScreen,'Dibuka lagi',true);
+}
+function bindSwipe(row){
+  const inner=row.querySelector('.row-inner'); let x0=null,dx=0,moved=false;
+  inner.addEventListener('pointerdown',e=>{if(e.target.closest('.check'))return;x0=e.clientX;dx=0;moved=false;inner.setPointerCapture(e.pointerId);inner.style.transition='none'});
+  inner.addEventListener('pointermove',e=>{if(x0===null)return;dx=e.clientX-x0;if(Math.abs(dx)>6)moved=true;if(moved){inner.style.transform=`translateX(${dx}px)`;row.classList.toggle('to-left',dx<0)}});
+  const end=()=>{
+    if(x0===null)return; x0=null; inner.style.transition='';
+    const id=row.dataset.id, scr=document.getElementById('appScreen');
+    if(dx>90){inner.style.transform='translateX(110%)';snap();setTimeout(()=>{const t=find(id);t.date=iso(addDays(TODAY(),1));render();toast(scr,'Dipindah ke Besok',true)},180)}
+    else if(dx<-90){inner.style.transform='translateX(-110%)';snap();setTimeout(()=>{tasks=tasks.filter(t=>t.id!==+id);render();toast(scr,'Tugas dihapus',true)},180)}
+    else{inner.style.transform='';if(!moved)openEdit(id)}
+  };
+  inner.addEventListener('pointerup',end); inner.addEventListener('pointercancel',()=>{dx=0;end()});
+}
+
+/* ---------- sheets ---------- */
+function sheet(screen,html){
+  closeSheets(screen);
+  const sc=document.createElement('div');sc.className='scrim';
+  const sh=document.createElement('div');sh.className='sheet';sh.innerHTML='<div class="grab"></div>'+html;
+  screen.append(sc,sh);
+  requestAnimationFrame(()=>{sc.classList.add('on');sh.classList.add('on')});
+  sc.onclick=()=>closeSheets(screen);
+  return sh;
+}
+function closeSheets(screen){
+  screen.querySelectorAll('.sheet,.scrim').forEach(el=>{el.classList.remove('on');setTimeout(()=>el.remove(),250)});
+}
+const HINTS=['beli susu tom','rapat besok jam 3 sore','gym every mon 6:30','bayar listrik jumat 19.00','laporan 25 des','telpon ibu in 2h','olahraga setiap hari 06:00','meeting next week 10am'];
+function openQuickAdd(screen,view){
+  const defDate=view==='inbox'?null:iso(TODAY());
+  let remind=null, remTouched=false;
+  const sh=sheet(screen,`
+    <div class="qa-field"><div class="mirror"></div><input placeholder="mis. Bayar listrik jumat 19:00" autocomplete="off" spellcheck="false"></div>
+    <div class="chips"></div>
+    <div class="hints"><span class="lbl">Coba ketik / klik contoh:</span>${HINTS.map(h=>`<button>${h}</button>`).join('')}</div>
+    <div class="qa-foot"><button class="primary" disabled>Tambah</button></div>`);
+  const inp=sh.querySelector('input'), mir=sh.querySelector('.mirror'), chips=sh.querySelector('.chips'), add=sh.querySelector('.primary');
+  let cur;
+  const upd=()=>{
+    cur=parse(inp.value);
+    mir.innerHTML=cur.html+' '; mir.scrollLeft=inp.scrollLeft;
+    const date=cur.date||defDate, isDef=!cur.date&&defDate;
+    if(!remTouched) remind=cur.time?settings.remind:null;
+    let c='';
+    c+=date?`<span class="chip date${isDef?' faint':''}">${I.dcal}${dateLabel(date,cur.time)}${isDef?' (bawaan)':''}</span>`:`<span class="chip faint">${I.inbox.replace(/20/g,'12')}Inbox</span>`;
+    if(cur.repeat) c+=`<span class="chip">${I.rep}${repLabel(cur.repeat)}</span>`;
+    if(cur.time) c+=`<button class="chip rem" title="Klik untuk ganti">${I.bell}${remLabel(remind)}</button>`;
+    chips.innerHTML=c;
+    const rb=chips.querySelector('.rem');
+    if(rb) rb.onclick=()=>{const i=REM.findIndex(r=>r[0]===remind);remind=REM[(i+1)%REM.length][0];remTouched=true;upd();inp.focus()};
+    add.disabled=!cur.title;
+  };
+  const submit=()=>{
+    if(!cur||!cur.title) return;
+    const t={id:seq++,title:cur.title,date:cur.date||defDate,time:cur.time,repeat:cur.repeat,remind:cur.time?remind:null};
+    if(t.repeat&&t.repeat.t==='week') t.repeat={t:'dow',dow:fromIso(t.date).getDay()};
+    tasks.push(t); render();
+    toast(screen,`Ditambahkan · ${t.date?dateLabel(t.date,t.time):'Inbox'}`);
+    inp.value='';remTouched=false;upd();inp.focus();
+  };
+  inp.addEventListener('input',upd); inp.addEventListener('scroll',()=>mir.scrollLeft=inp.scrollLeft);
+  inp.addEventListener('keydown',e=>{if(e.key==='Enter')submit();if(e.key==='Escape')closeSheets(screen)});
+  add.onclick=submit;
+  sh.querySelectorAll('.hints button').forEach(b=>b.onclick=()=>{inp.value=b.textContent;remTouched=false;upd();inp.focus()});
+  upd(); setTimeout(()=>inp.focus({preventScroll:true}),60);
+}
+function openEdit(id){
+  const t=find(id); if(!t) return;
+  const scr=document.getElementById('appScreen');
+  const repOpts=[['','Tidak berulang'],['day','Setiap hari'],['weekday','Setiap hari kerja'],['dow','Setiap minggu (hari yg sama)'],['month','Setiap bulan']];
+  const curRep=t.repeat?(t.repeat.t==='week'?'dow':t.repeat.t):'';
+  const sh=sheet(scr,`
+    <input class="edit-title" value="${esc(t.title)}">
+    <div class="field"><label>${I.dcal}Tanggal</label><input type="date" class="f-date" value="${t.date||''}"></div>
+    <div class="field"><label>${I.dcal}Jam</label><input type="time" class="f-time" value="${t.time||''}"></div>
+    <div class="field"><label>${I.rep}Ulangi</label><select class="f-rep">${repOpts.map(([v,l])=>`<option value="${v}"${v===curRep?' selected':''}>${l}</option>`).join('')}</select></div>
+    <div class="field"><label>${I.bell}Pengingat</label><select class="f-rem">${REM.map(([v,l])=>`<option value="${v??''}"${v===t.remind?' selected':''}>${l}</option>`).join('')}</select></div>
+    <div class="sheet-foot"><button class="danger">Hapus tugas</button><button class="primary">Simpan</button></div>`);
+  sh.querySelector('.primary').onclick=()=>{
+    snap();
+    t.title=sh.querySelector('.edit-title').value.trim()||t.title;
+    t.date=sh.querySelector('.f-date').value||null;
+    t.time=sh.querySelector('.f-time').value||null;
+    if(t.time&&!t.date) t.date=iso(TODAY());
+    const r=sh.querySelector('.f-rep').value;
+    t.repeat=!r?null:r==='dow'?{t:'dow',dow:fromIso(t.date||iso(TODAY())).getDay()}:{t:r};
+    if(t.repeat&&!t.date) t.date=iso(TODAY());
+    const rm=sh.querySelector('.f-rem').value; t.remind=rm===''?null:+rm;
+    closeSheets(scr); render(); toast(scr,'Tersimpan',true);
+  };
+  sh.querySelector('.danger').onclick=()=>{snap();tasks=tasks.filter(x=>x!==t);closeSheets(scr);render();toast(scr,'Tugas dihapus',true)};
+}
+function openResched(screen){
+  const sh=sheet(screen,`<h3>Jadwalkan ulang</h3><div style="font-size:12px;color:var(--muted);margin-bottom:6px">Pindahkan semua tugas terlambat ke…</div>
+    <button class="opt" data-n="0">Hari ini<small>${DAYS[TODAY().getDay()]}</small></button>
+    <button class="opt" data-n="1">Besok<small>${DAYS[addDays(TODAY(),1).getDay()]}</small></button>
+    <button class="opt" data-n="w">Minggu depan<small>Senin</small></button>`);
+  sh.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{
+    snap(); const d=b.dataset.n==='w'?nextDow(1,false):addDays(TODAY(),+b.dataset.n);
+    tasks.forEach(t=>{if(t.date&&dayOf(t)<0)t.date=iso(d)});
+    closeSheets(screen); render(); toast(screen,'Dijadwalkan ulang',true);
+  });
+}
+function openSettings(){
+  const scr=document.getElementById('appScreen');
+  const sh=sheet(scr,`<h3>Pengaturan</h3>
+    <div class="field"><label>${I.bell}Pengingat bawaan</label><select class="s-rem">${REM.map(([v,l])=>`<option value="${v??''}"${v===settings.remind?' selected':''}>${l}</option>`).join('')}</select></div>
+    <div class="field"><label>Ringkasan pagi</label><button class="toggle${settings.morning?' on':''}" aria-label="Ringkasan pagi"></button></div>
+    <div class="field"><label>Jam ringkasan</label><input type="time" class="s-mor" value="${settings.morningAt}"></div>
+    <div class="field"><label>Warna aksen</label><div class="swatches s-acc"></div></div>
+    <div class="field"><label>${I.done.replace(/19/g,'14')}Simpan riwayat selesai</label><select class="s-keep">${KEEP.map(([v,l])=>`<option value="${v??''}"${v===settings.keep?' selected':''}>${l}</option>`).join('')}</select></div>
+    <div class="field"><label>Format jam</label><span style="color:var(--muted)">24 jam</span></div>
+    <div class="field"><label>Awal minggu</label><span style="color:var(--muted)">Senin</span></div>
+    <div class="sheet-foot"><button class="danger s-clear">Hapus riwayat sekarang</button><span></span></div>`);
+  swatches(sh.querySelector('.s-acc'));
+  sh.querySelector('.s-keep').onchange=e=>{settings.keep=e.target.value===''?null:+e.target.value;render()};
+  sh.querySelector('.s-clear').onclick=()=>{snap();tasks=tasks.filter(t=>!t.done);render();toast(scr,'Riwayat dihapus',true)};
+  sh.querySelector('.s-rem').onchange=e=>settings.remind=e.target.value===''?null:+e.target.value;
+  const tg=sh.querySelector('.toggle'); tg.onclick=()=>{settings.morning=!settings.morning;tg.classList.toggle('on',settings.morning)};
+  sh.querySelector('.s-mor').onchange=e=>settings.morningAt=e.target.value;
+}
+
+/* ---------- wiring ---------- */
+const appScreen=document.getElementById('appScreen'), homeScreen=document.getElementById('homeScreen');
+document.getElementById('nav').onclick=e=>{const b=e.target.closest('button');if(b){appView=b.dataset.v;render()}};
+document.getElementById('appFab').onclick=()=>openQuickAdd(appScreen,appView);
+document.getElementById('openSettings').onclick=openSettings;
+document.getElementById('openDone').onclick=()=>{appView=appView==='done'?'today':'done';render()};
+document.getElementById('appList').addEventListener('click',e=>{
+  if(e.target.closest('[data-act=resched]')) return openResched(appScreen);
+  if(e.target.closest('[data-act=done]')){appView='done';return render()}
+  const c=e.target.closest('.check'); if(!c) return;
+  const r=c.closest('.row');
+  if(r.classList.contains('done')&&find(r.dataset.id)?.done) reopen(r.dataset.id); else complete(r.dataset.id,r,appScreen);
+});
+const wMenu=document.getElementById('wMenu');
+document.getElementById('wTitle').onclick=()=>wMenu.classList.toggle('on');
+wMenu.onclick=e=>{const b=e.target.closest('button');if(b){wView=b.dataset.v;wMenu.classList.remove('on');render()}};
+document.getElementById('wAdd').onclick=()=>openQuickAdd(homeScreen,wView);
+document.getElementById('wList').addEventListener('click',e=>{
+  if(e.target.closest('[data-act=resched]')) return openResched(homeScreen);
+  const r=e.target.closest('.row'); if(!r) return;
+  if(e.target.closest('.check')) complete(r.dataset.id,r,homeScreen); else openEdit(r.dataset.id);
+});
+const stage=document.getElementById('stage'), seg=document.getElementById('themeSeg'), mq=matchMedia('(prefers-color-scheme: dark)');
+function swatches(box){
+  box.innerHTML=Object.entries(ACCENTS).map(([k,[n,l,d]])=>`<button class="sw${k===settings.accent?' on':''}" data-a="${k}" title="${n}" aria-label="${n}" style="--c:${stage.dataset.theme==='dark'?d:l}"></button>`).join('');
+  box.onclick=e=>{const b=e.target.closest('[data-a]');if(b){settings.accent=b.dataset.a;applyTheme()}};
+}
+function applyTheme(){
+  stage.dataset.theme=settings.theme==='system'?(mq.matches?'dark':'light'):settings.theme;
+  const [,l,d]=ACCENTS[settings.accent];
+  stage.style.setProperty('--acc-l',l); stage.style.setProperty('--acc-d',d);
+  document.querySelectorAll('#accentSeg,.s-acc').forEach(swatches);
+  seg.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.t===settings.theme));
+}
+seg.onclick=e=>{const b=e.target.closest('button');if(b){settings.theme=b.dataset.t;applyTheme()}};
+mq.addEventListener?.('change',applyTheme);
+document.getElementById('reset').onclick=()=>{seed();render()};
+document.getElementById('notifDemo').onclick=()=>{
+  const t=tasks.filter(x=>x.time&&x.date).sort(byOrder).find(x=>dayOf(x)>=0)||tasks[0];
+  const n=document.getElementById('notif');
+  n.innerHTML=`<div class="top"><span class="mini-logo">${I.logo.replace(/26/g,'11')}</span>Lekas · ${t.remind?remLabel(t.remind):'sekarang'}</div>
+    <div class="t">${esc(t.title)}</div><div class="s">${dateLabel(t.date,t.time)}${t.repeat?' · '+repLabel(t.repeat):''}</div>
+    <div class="acts"><button data-a="done">Selesai</button><button data-a="snz">Tunda 10 mnt</button></div>`;
+  n.classList.add('on'); clearTimeout(n._t); n._t=setTimeout(()=>n.classList.remove('on'),5000);
+  n.querySelector('[data-a=done]').onclick=()=>{n.classList.remove('on');complete(t.id,null,homeScreen)};
+  n.querySelector('[data-a=snz]').onclick=()=>{n.classList.remove('on');toast(homeScreen,'Ditunda 10 menit')};
+};
+function tick(){document.querySelectorAll('.clock').forEach(c=>c.textContent=hm(new Date()))}
+icons(); seed(); applyTheme(); render(); tick(); setInterval(tick,30000);
+</script>
+</body>
+</html>
