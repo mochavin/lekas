@@ -124,12 +124,14 @@ fun SettingsSheet(
                 AccentColor.entries.forEach { a ->
                     val on = settings.accent == a
                     val color = if (c.isDark) a.dark else a.light
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Column(
+                        Modifier.clip(RoundedCornerShape(12.dp)).clickable { onChange { it.copy(accent = a) } },
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
                         Box(
                             Modifier.size(40.dp).clip(CircleShape)
                                 .border(2.dp, if (on) c.ink else c.sheet, CircleShape)
-                                .padding(4.dp).clip(CircleShape).background(color)
-                                .clickable { onChange { it.copy(accent = a) } },
+                                .padding(4.dp).clip(CircleShape).background(color),
                             contentAlignment = Alignment.Center,
                         ) { if (on) Icon(Icons.Rounded.Check, stringResource(a.label), tint = c.bg, modifier = Modifier.size(16.dp)) }
                         Text(stringResource(a.label), fontSize = 10.5.sp, color = if (on) c.ink else c.muted, modifier = Modifier.padding(top = 4.dp))
