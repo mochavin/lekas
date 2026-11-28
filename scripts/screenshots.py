@@ -48,9 +48,26 @@ def dump():
     raise RuntimeError("uiautomator dump failed")
 
 
+def dismiss_system_dialogs(root):
+    """Slow cold boots on CI sometimes show "X isn't responding"; answer Wait and move on."""
+    if not any("isn't responding" in n.get("text", "") for n in root.iter("node")):
+        return False
+    for n in root.iter("node"):
+        if n.get("text", "") == "Wait":
+            x1, y1, x2, y2 = map(int, re.findall(r"\d+", n.get("bounds")))
+            sh("input", "tap", str((x1 + x2) // 2), str((y1 + y2) // 2))
+            print("dismissed ANR dialog")
+            time.sleep(1.5)
+            return True
+    return False
+
+
 def nodes(text=None, desc=None, regex=False):
     found = []
-    for n in dump().iter("node"):
+    root = dump()
+    if dismiss_system_dialogs(root):
+        root = dump()
+    for n in root.iter("node"):
         t, d = n.get("text", ""), n.get("content-desc", "")
         ok = True
         if text is not None:
@@ -94,6 +111,8 @@ def type_text(s, per_word=0.0):
 
 def shot(name, delay=1.2):
     wait(delay)
+    if not name.startswith("03"):  # never disturb the quick-add frame
+        nodes()
     with open(os.path.join(OUT, name + ".png"), "wb") as f:
         f.write(subprocess.run(["adb", "exec-out", "screencap", "-p"], capture_output=True).stdout)
     print("shot", name)
@@ -147,6 +166,9 @@ for extra in (
 ):
     sh("am", "broadcast", "-a", "com.android.systemui.demo", *extra)
 
+wait(20)  # let the cold-booted system settle before driving the UI
+launch()
+nodes()  # clears any ANR dialog
 launch()
 shot("00-empty")
 
