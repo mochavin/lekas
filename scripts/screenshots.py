@@ -87,12 +87,9 @@ def type_text(s, per_word=0.0):
     for i, w in enumerate(words):
         if i:
             sh("input", "keyevent", "62")
-        if per_word:
-            for ch in w:
-                sh("input", "text", ch)
-            wait(per_word)
-        else:
-            sh("input", "text", w)
+        for ch in w:  # one key at a time, like a person typing
+            sh("input", "text", ch)
+        wait(per_word or 0.1)
 
 
 def shot(name, delay=1.2):
@@ -109,7 +106,7 @@ def back():
 
 def add_task(text, slow=False, before_submit=None):
     tap(desc="Add task")
-    wait(1.0)
+    wait(1.6)
     type_text(text, per_word=0.25 if slow else 0)
     if before_submit:
         before_submit()
@@ -145,7 +142,7 @@ for extra in (
     ["-e", "command", "enter"],
     ["-e", "command", "clock", "-e", "hhmm", "0941"],
     ["-e", "command", "battery", "-e", "level", "100", "-e", "plugged", "false"],
-    ["-e", "command", "network", "-e", "wifi", "show", "-e", "level", "4", "-e", "mobile", "hide"],
+    ["-e", "command", "network", "-e", "wifi", "show", "-e", "level", "4", "-e", "fully", "true", "-e", "mobile", "hide"],
     ["-e", "command", "notifications", "-e", "visible", "false"],
 ):
     sh("am", "broadcast", "-a", "com.android.systemui.demo", *extra)
@@ -162,10 +159,12 @@ for t in [
     "Gym every mon 18:30",
     "Water the plants every day 07:30",
     "Dentist 12 dec 14:00",
-    "Buy coffee beans",
-    "Renew passport",
 ]:
     add_task(t)
+nav("Inbox")
+for t in ["Buy coffee beans", "Renew passport", "Ideas for the weekend"]:
+    add_task(t)
+nav("Today")
 
 # ---- demo video ------------------------------------------------------------
 rec = subprocess.Popen(["adb", "shell", "screenrecord", "--bit-rate", "8000000", "--time-limit", "90", "/sdcard/demo.mp4"])
@@ -204,10 +203,11 @@ nav("Upcoming")
 shot("02-upcoming")
 nav("Inbox")
 shot("05-inbox")
-nav("Today")
+nav("Upcoming")
 tap(text="Pay electricity bill")
 shot("04-edit", delay=1.5)
 back()
+nav("Today")
 tap(desc="Settings")
 shot("06-settings", delay=1.5)
 back()
