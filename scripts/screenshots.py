@@ -159,7 +159,7 @@ sh("cmd", "uimode", "night", "no")
 sh("settings", "put", "global", "sysui_demo_allowed", "1")
 for extra in (
     ["-e", "command", "enter"],
-    ["-e", "command", "clock", "-e", "hhmm", "0941"],
+    ["-e", "command", "clock", "-e", "hhmm", sh("date", "+%H%M").strip()],  # real device time
     ["-e", "command", "battery", "-e", "level", "100", "-e", "plugged", "false"],
     ["-e", "command", "network", "-e", "wifi", "show", "-e", "level", "4", "-e", "fully", "true", "-e", "mobile", "hide"],
     ["-e", "command", "notifications", "-e", "visible", "false"],

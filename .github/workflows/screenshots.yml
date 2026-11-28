@@ -48,7 +48,7 @@ jobs:
         if: always()
         run: |
           if [ -f media/demo.mp4 ]; then
-            sudo apt-get install -y -qq ffmpeg >/dev/null || true
+            sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null
             ffmpeg -y -i media/demo.mp4 -vf "fps=12,scale=320:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=96[p];[b][p]paletteuse=dither=bayer" media/demo.gif
           fi
           ls -la media || true
