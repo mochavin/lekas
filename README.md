@@ -1,83 +1,86 @@
 # Lekas
 
-Aplikasi to-do Android yang minimalis. Tambah tugas dengan bahasa semi-natural (Inggris & Indonesia), lihat di widget home screen, dan dapat pengingat tepat waktu.
+A minimalist to-do app for Android. Add tasks in semi-natural language (English and Indonesian), see them in a home-screen widget, and get reminders on time.
 
 <p align="center">
-  <img src="docs/media/demo.gif" width="300" alt="Demo: tambah tugas dengan bahasa natural, centang, pindah tampilan, ganti aksen">
+  <img src="docs/media/demo.gif" width="300" alt="Demo: adding a task in natural language, checking it off, switching views, changing the accent">
 </p>
 
-<p align="center"><a href="docs/media/demo.mp4">Video lengkap (MP4)</a></p>
+<p align="center"><a href="docs/media/demo.mp4">Full video (MP4)</a></p>
 
-## Tampilan
+## Screenshots
 
-Semua gambar di bawah adalah screenshot asli dari build debug yang dijalankan di emulator Android 14 (Pixel 6) oleh GitHub Actions ([`screenshots.yml`](.github/workflows/screenshots.yml), skrip [`scripts/screenshots.py`](scripts/screenshots.py)). Tugas diketik lewat kolom tambah cepat, sama seperti pengguna biasa.
+Every image below is a real screenshot of the debug build running on an Android 14 emulator (Pixel 6) in GitHub Actions ([`screenshots.yml`](.github/workflows/screenshots.yml), driven by [`scripts/screenshots.py`](scripts/screenshots.py)). Tasks are typed into the quick-add field, just like a user would.
 
-| Hari ini | Akan datang | Tambah cepat |
+| Today | Upcoming | Quick add |
 |:---:|:---:|:---:|
 | <img src="docs/media/01-today.png" width="250"> | <img src="docs/media/02-upcoming.png" width="250"> | <img src="docs/media/03-quick-add.png" width="250"> |
-| Tugas hari ini, berulang (⟲) dan terlambat (merah) | Dikelompokkan per hari | `fri` dan `19:00` disorot dan langsung dikenali |
+| Today's tasks, recurring (⟲) and overdue (red) | Grouped by day | `fri` and `19:00` are highlighted and recognized as you type |
 
-| Edit tugas | Inbox | Selesai |
+| Edit task | Inbox | Completed |
 |:---:|:---:|:---:|
 | <img src="docs/media/04-edit.png" width="250"> | <img src="docs/media/05-inbox.png" width="250"> | <img src="docs/media/07-done.png" width="250"> |
-| Tanggal cepat, jam, ulang, pengingat | Tugas tanpa tanggal | Riwayat tidak dihapus otomatis |
+| Quick dates, time, repeat, reminder | Tasks without a date | History is never auto-deleted |
 
-| Widget | Edit dari widget | Pengaturan | Mode gelap |
+| Widget | Edit from widget | Settings | Dark mode |
 |:---:|:---:|:---:|:---:|
 | <img src="docs/media/09-widget.png" width="190"> | <img src="docs/media/10-widget-edit.png" width="190"> | <img src="docs/media/06-settings.png" width="190"> | <img src="docs/media/08-dark.png" width="190"> |
-| Ketuk judul untuk ganti tampilan | Langsung di home screen | Tema, ukuran teks, aksen, bahasa | Ikut sistem |
+| Tap the title to switch views | Right on the home screen | Theme, text size, accent, language | Follows the system |
 
-Untuk memperbarui gambar: **Actions → Screenshots → Run workflow**, lalu unduh artifact `media` ke `docs/media/`.
+To refresh the images: **Actions → Screenshots → Run workflow**, then download the `media` artifact into `docs/media/`.
 
-## Fitur
+## Features
 
-- **Tambah cepat dengan bahasa natural.** Kata kunci tanggal/jam disorot langsung saat diketik.
+- **Natural-language quick add.** Date and time keywords are highlighted as you type.
 
-  | Ketik | Hasil |
+  | Type | Result |
   |---|---|
-  | `beli susu tom` / `besok` | besok |
-  | `rapat tod 15:00` / `hari ini jam 3 sore` | hari ini 15:00 |
-  | `bayar listrik fri` / `jumat 19.00` | Jumat terdekat |
-  | `demo next fri` / `jumat depan` | Jumat minggu depan |
-  | `laporan 25/12`, `25 des`, `dec 25` | tanggal itu |
-  | `cek email in 2d`, `telpon in 2h`, `3 jam lagi` | relatif dari sekarang |
-  | `gym every mon 6:30`, `setiap hari`, `tiap hari kerja` | tugas berulang |
-  | `lusa`, `minggu depan`, `next week` | lusa / Senin depan |
+  | `buy milk tom` / `besok` | tomorrow |
+  | `meeting tod 15:00` / `hari ini jam 3 sore` | today 15:00 |
+  | `pay bill fri` / `jumat 19.00` | the coming Friday |
+  | `demo next fri` / `jumat depan` | Friday next week |
+  | `report 25/12`, `25 des`, `dec 25` | that date |
+  | `check email in 2d`, `call in 2h`, `3 jam lagi` | relative to now |
+  | `gym every mon 6:30`, `setiap hari`, `tiap hari kerja` | recurring task |
+  | `lusa`, `minggu depan`, `next week` | day after tomorrow / next Monday |
 
-- **Tampilan:** Hari ini (termasuk yang terlambat), Akan datang (per hari), Inbox (tanpa tanggal), Selesai (riwayat).
-- **Geser** ke kanan = pindah ke besok, ke kiri = hapus. Semua aksi bisa **Urungkan**.
-- **Widget home screen**: ketuk judul untuk ganti tampilan, centang langsung, tombol + membuka tambah cepat tanpa masuk aplikasi.
-- **Pengingat** per tugas (tepat waktu s/d 1 hari sebelum) dengan tombol *Selesai* / *Tunda 10 mnt*, plus **ringkasan pagi**.
-- **Riwayat selesai** tidak dihapus otomatis (bisa diatur 7 hari s/d 1 tahun).
-- **Tema** terang/gelap/ikut sistem dan **warna aksen** yang bisa dipilih di Pengaturan.
+- **Views:** Today (including overdue), Upcoming (by day), Inbox (no date), Completed (history).
+- **Swipe** right to move to tomorrow, left to delete. Every action can be **undone**.
+- **Home-screen widget:** tap the title to switch views, check tasks off in place, edit a task without opening the app, and the + button opens quick add.
+- **Reminders** per task (on time up to 1 day before) with *Done* / *Snooze 10 min* actions, plus a **morning summary**.
+- **Completed history** is never deleted automatically (configurable from 7 days to 1 year).
+- **Theme** light/dark/system, **text size** (applies to the widget too), and an **accent color** picked in Settings.
+- **Languages:** English (default) and Indonesian, selectable in Settings on Android 13+.
 
-## Mengganti / menambah warna aksen
+## Changing or adding an accent color
 
-Semua warna aksen ada di satu file: [`AccentColor.kt`](app/src/main/java/app/lekas/ui/theme/AccentColor.kt).
-Setiap warna punya nilai untuk tema terang dan gelap. Tambah satu baris di sana dan warna itu otomatis muncul di Pengaturan, aplikasi, dan widget.
+All accent colors live in one file: [`AccentColor.kt`](app/src/main/java/app/lekas/ui/theme/AccentColor.kt).
+Each color has a value for the light and dark theme. Add one line there and the color shows up in Settings, the app, and the widget.
 
 ## Build
 
-Setiap push ke `main` di-build oleh GitHub Actions (unit test + APK release). APK bisa diunduh dari tab **Actions → run terbaru → Artifacts**. Push tag `v*` (mis. `v0.1.0`) juga membuat **Release** berisi APK.
+Every push to `main` is built by GitHub Actions (unit tests + release APK). Download the APK from **Actions → latest run → Artifacts**. Pushing a `v*` tag (e.g. `v0.1.0`) also creates a **Release** with the APK.
 
-APK ditandatangani dengan kunci yang disimpan di secrets `KEYSTORE_BASE64` / `KEYSTORE_PASSWORD`, jadi versi baru bisa langsung di-install menimpa versi lama.
+The APK is signed with a key stored in the `KEYSTORE_BASE64` / `KEYSTORE_PASSWORD` secrets, so new versions install over old ones.
 
-Build lokal (butuh JDK 17 dan Android SDK):
+Local build (requires JDK 17 and the Android SDK):
 
 ```bash
 ./gradlew testDebugUnitTest assembleDebug
 ```
 
-## Struktur
+## Structure
 
 ```
 app/src/main/java/app/lekas/
-  data/        Room (Task, DAO), repository + undo, pengaturan (DataStore)
-  domain/      QuickParser (bahasa natural), pengulangan, format tanggal, pengelompokan daftar
-  ui/          Compose: layar utama, tambah cepat, edit, pengaturan, tema
-  reminders/   Alarm pengingat, notifikasi, ringkasan pagi
-  widget/      Widget home screen (Glance)
-design/        Mockup HTML interaktif
+  data/        Room (Task, DAO), repository + undo, settings (DataStore)
+  domain/      QuickParser (natural language), recurrence, date formatting, list grouping
+  ui/          Compose: main screen, quick add, edit, settings, theme
+  reminders/   Reminder alarms, notifications, morning summary
+  widget/      Home-screen widget (Glance)
+app/src/debug/ Debug-only helper used by the screenshot workflow
+scripts/       Emulator screenshot script
+design/        Interactive HTML mockup
 ```
 
 Minimum Android 12 (API 31).
