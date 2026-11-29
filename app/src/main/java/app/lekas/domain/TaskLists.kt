@@ -46,9 +46,19 @@ object TaskLists {
             }
             ListView.Upcoming -> buildList {
                 overdue(open, today)?.let(::add)
+                val windowEnd = today.plusDays(days.toLong() - 1)
+                val byDay = mutableMapOf<LocalDate, MutableList<Task>>()
+                for (t in open) {
+                    if (t.date == null) continue
+                    for (occ in t.occurrencesUpTo(windowEnd)) {
+                        if (!occ.isBefore(today)) {
+                            byDay.getOrPut(occ) { mutableListOf() } += if (occ == t.date) t else t.copy(date = occ)
+                        }
+                    }
+                }
                 for (i in 0 until days) {
                     val d = today.plusDays(i.toLong())
-                    val items = open.filter { it.date == d }.sortedWith(order)
+                    val items = byDay[d].orEmpty().sortedWith(order)
                     add(Section("day-$d", Format.dayHeader(d, today), items, muted = items.isEmpty()))
                 }
                 val later = open.filter { it.date != null && it.date >= today.plusDays(days.toLong()) }.sortedWith(order)

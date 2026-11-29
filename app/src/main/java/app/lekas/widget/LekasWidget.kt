@@ -95,6 +95,7 @@ class LekasWidget : GlanceAppWidget() {
         /** Tugas yang baru dicentang dan sedang menampilkan animasi centang. */
         val CheckingKey = stringSetPreferencesKey("checking")
         val TaskIdKey = ActionParameters.Key<Long>("taskId")
+        val OccurrenceDateKey = ActionParameters.Key<String>("occurrenceDate")
 
         suspend fun refresh(context: Context) = LekasWidget().updateAll(context)
     }
@@ -132,12 +133,19 @@ private sealed interface WidgetItem {
     data class Item(override val id: Long, val task: Task, val timeOnly: Boolean) : WidgetItem
 }
 
+private fun widgetItemId(task: Task): Long {
+    val dayOffset = task.date?.toEpochDay()?.mod(100_000L) ?: 0L
+    return task.id * 100_000L + dayOffset
+}
+
+private fun widgetCheckKey(task: Task): String = "${task.id}:${task.date ?: ""}"
+
 private fun widgetItems(view: ListView, open: List<Task>, today: LocalDate): List<WidgetItem> {
     var headerId = -1L
     return TaskLists.sections(view, open, emptyList(), today, days = 7).flatMap { s ->
         buildList {
             if (s.label.isNotEmpty()) add(WidgetItem.Header(headerId--, s.label, s.muted, s.overdue))
-            s.tasks.forEach { add(WidgetItem.Item(it.id, it, s.timeOnly)) }
+            s.tasks.forEach { add(WidgetItem.Item(widgetItemId(it), it, s.timeOnly)) }
         }
     }
 }
@@ -204,7 +212,7 @@ private fun WidgetContent(
                 items(rows, itemId = { it.id }) { row ->
                     when (row) {
                         is WidgetItem.Header -> HeaderRow(row, c)
-                        is WidgetItem.Item -> TaskRowW(row, row.task.id.toString() in checking, c, today, now)
+                        is WidgetItem.Item -> TaskRowW(row, widgetCheckKey(row.task) in checking, c, today, now)
                     }
                 }
             }
@@ -246,7 +254,12 @@ private fun TaskRowW(item: WidgetItem.Item, checked: Boolean, c: WidgetColors, t
         Row(GlanceModifier.fillMaxWidth().padding(start = 4.dp, end = 12.dp), verticalAlignment = Alignment.Top) {
             Box(
                 GlanceModifier.size(44.dp).clickable(
-                    actionRunCallback<CompleteAction>(actionParametersOf(LekasWidget.TaskIdKey to t.id))
+                    actionRunCallback<CompleteAction>(
+                        actionParametersOf(
+                            LekasWidget.TaskIdKey to t.id,
+                            LekasWidget.OccurrenceDateKey to (t.date?.toString() ?: ""),
+                        )
+                    )
                 ),
                 contentAlignment = Alignment.Center,
             ) {
@@ -262,7 +275,9 @@ private fun TaskRowW(item: WidgetItem.Item, checked: Boolean, c: WidgetColors, t
             Column(
                 GlanceModifier.defaultWeight().padding(top = 11.dp, bottom = 10.dp).clickable(
                     actionStartActivity(
-                        Intent(context, EditTaskActivity::class.java).setData(Notifications.taskUri(t.id))
+                        Intent(context, EditTaskActivity::class.java)
+                            .setData(Notifications.taskUri(t.id))
+                            .apply { t.date?.let { putExtra(EditTaskActivity.EXTRA_OCCURRENCE_DATE, it.toString()) } }
                     )
                 ),
             ) {
@@ -288,11 +303,13 @@ private fun TaskRowW(item: WidgetItem.Item, checked: Boolean, c: WidgetColors, t
 class CompleteAction : ActionCallback {
     override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
         val id = parameters[LekasWidget.TaskIdKey] ?: return
-        val key = id.toString()
+        val dateStr = parameters[LekasWidget.OccurrenceDateKey].orEmpty()
+        val occDate = dateStr.takeIf { it.isNotEmpty() }?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+        val key = "$id:$dateStr"
         updateAppWidgetState(context, glanceId) { it[LekasWidget.CheckingKey] = it[LekasWidget.CheckingKey].orEmpty() + key }
         LekasWidget().update(context, glanceId)
         delay(450)
-        (context.applicationContext as LekasApp).repo.complete(id)
+        (context.applicationContext as LekasApp).repo.complete(id, occDate)
         updateAppWidgetState(context, glanceId) { it[LekasWidget.CheckingKey] = it[LekasWidget.CheckingKey].orEmpty() - key }
         LekasWidget().update(context, glanceId)
     }

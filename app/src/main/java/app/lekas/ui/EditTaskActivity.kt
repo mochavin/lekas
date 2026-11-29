@@ -19,6 +19,10 @@ import java.time.LocalDate
 
 /** Edit tugas langsung di atas home screen saat tugas di widget diketuk, tanpa membuka aplikasi. */
 class EditTaskActivity : ComponentActivity() {
+    companion object {
+        const val EXTRA_OCCURRENCE_DATE = "occurrence_date"
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()

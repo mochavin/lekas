@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import app.lekas.LekasApp
+import app.lekas.data.RecurrenceScope
 import app.lekas.data.Settings
 import app.lekas.data.Task
 import app.lekas.data.Undo
@@ -46,11 +47,13 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun add(task: Task) { viewModelScope.launch { repo.add(task) } }
-    fun save(task: Task) = withUndo { repo.save(task) }
-    fun complete(id: Long) = withUndo { repo.complete(id) }
+    fun save(task: Task, occurrenceDate: LocalDate? = null, scope: RecurrenceScope = RecurrenceScope.THIS_AND_FOLLOWING) =
+        withUndo { repo.save(task, occurrenceDate, scope) }
+    fun complete(id: Long, occurrenceDate: LocalDate? = null) = withUndo { repo.complete(id, occurrenceDate) }
     fun reopen(id: Long) = withUndo { repo.reopen(id) }
-    fun delete(id: Long) = withUndo { repo.delete(id) }
-    fun moveTo(id: Long, date: LocalDate) = withUndo { repo.moveTo(id, date) }
+    fun delete(id: Long, occurrenceDate: LocalDate? = null, scope: RecurrenceScope = RecurrenceScope.THIS_AND_FOLLOWING) =
+        withUndo { repo.delete(id, occurrenceDate, scope) }
+    fun moveTo(id: Long, date: LocalDate, occurrenceDate: LocalDate? = null) = withUndo { repo.moveTo(id, date, occurrenceDate) }
     fun rescheduleOverdue(to: LocalDate) = withUndo { repo.rescheduleOverdue(to) }
     fun undo(u: Undo) { viewModelScope.launch { repo.undo(u) } }
     fun clearHistory() { viewModelScope.launch { repo.clearHistory() } }
