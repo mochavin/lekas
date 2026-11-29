@@ -92,4 +92,48 @@ class QuickParserTest {
         val r = p("rapat besok jam 3 sore").ranges
         assertEquals(listOf(6..10, 12..21), r)
     }
+
+    @Test fun monthlySpecificDateIndonesian() = p("bayar kost tiap tgl 5").run {
+        assertEquals("bayar kost", title)
+        assertEquals(Repeat.Monthly(5), repeat)
+        assertEquals(d(12, 5), date)
+    }
+
+    @Test fun monthlySpecificDateIndonesianFull() = p("gajian setiap tanggal 28").run {
+        assertEquals("gajian", title)
+        assertEquals(Repeat.Monthly(28), repeat)
+        assertEquals(d(11, 28), date)
+    }
+
+    @Test fun monthlySpecificDateEnglish() = p("pay rent every 1st of the month").run {
+        assertEquals("pay rent", title)
+        assertEquals(Repeat.Monthly(1), repeat)
+        assertEquals(d(12, 1), date)
+    }
+
+    @Test fun monthlySpecificDateOrdinalShort() = p("invoice every 25th 09:00").run {
+        assertEquals("invoice", title)
+        assertEquals(Repeat.Monthly(25), repeat)
+        assertEquals(d(12, 25), date)
+        assertEquals(t(9), time)
+    }
+
+    @Test fun weeklyMultiDayIndonesian() = p("olahraga setiap selasa dan kamis 07:00").run {
+        assertEquals("olahraga", title)
+        assertEquals(Repeat.Weekly(setOf(DayOfWeek.TUESDAY, DayOfWeek.THURSDAY)), repeat)
+        assertEquals(d(12, 1), date) // Tuesday Dec 1
+        assertEquals(t(7), time)
+    }
+
+    @Test fun weeklyMultiDayEnglishCommas() = p("standup every mon, wed, fri").run {
+        assertEquals("standup", title)
+        assertEquals(Repeat.Weekly(setOf(DayOfWeek.MONDAY, DayOfWeek.WEDNESDAY, DayOfWeek.FRIDAY)), repeat)
+        assertEquals(d(11, 27), date) // Friday today counts
+    }
+
+    @Test fun genericMonthlyUsesDateDayOfMonth() = p("tagihan wifi bulanan").run {
+        assertEquals("tagihan wifi", title)
+        assertEquals(Repeat.Monthly(27), repeat)
+        assertEquals(d(11, 27), date)
+    }
 }

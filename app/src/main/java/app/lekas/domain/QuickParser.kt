@@ -65,6 +65,7 @@ object QuickParser {
         var repeat: Repeat? = null
         var repeatDate: LocalDate? = null
         var weeklyFromDate = false
+        var monthlyFromDate = false
     }
 
     /** Fungsi aturan mengembalikan false (tanpa mengubah state) jika kecocokan ternyata tidak valid. */
@@ -92,6 +93,29 @@ object QuickParser {
     }
 
     private val rules: List<Rule> = listOf(
+        // Pengulangan bulanan tanggal tertentu: tiap tgl 25 / setiap tanggal 5 / every 25th / every month on the 10th
+        Rule(
+            Kind.REPEAT,
+            word("(?:(?:tiap|setiap)\\s+(?:tanggal|tgl\\.?)\\s*(\\d{1,2})|every\\s+(?:(?:month\\s+on\\s+(?:the\\s+)?|the\\s+)?)(\\d{1,2})(?:st|nd|rd|th)(?:\\s+of\\s+(?:the\\s+)?month)?)"),
+        ) f@{ m, s, now ->
+            val day = m.g(1).ifEmpty { m.g(2) }.toIntOrNull()?.takeIf { it in 1..31 } ?: return@f false
+            val r = Repeat.Monthly(day)
+            s.repeat = r
+            s.repeatDate = r.firstOnOrAfter(now.toLocalDate())
+            true
+        },
+        // Pengulangan mingguan multi-hari: setiap selasa dan kamis / every mon, wed, fri / tiap selasa & kamis
+        Rule(
+            Kind.REPEAT,
+            word("(?:every|tiap|setiap)\\s+((?:$D)(?:(?:\\s*,\\s*(?:and|dan)\\s*|\\s*(?:,|&|and|dan)\\s*)(?:$D))+)"),
+        ) f@{ m, s, now ->
+            val days = word(D).findAll(m.g(1)).map { DOW.getValue(it.value) }.toSet()
+            if (days.isEmpty()) return@f false
+            val r = Repeat.Weekly(days)
+            s.repeat = r
+            s.repeatDate = r.firstOnOrAfter(now.toLocalDate())
+            true
+        },
         // Pengulangan: every day / setiap senin / weekly / tiap hari kerja
         Rule(Kind.REPEAT, word("(?:every|tiap|setiap)\\s+(day|hari\\s+kerja|hari|weekday|week|minggu|pekan|month|bulan|$D)|daily|harian|weekly|mingguan|monthly|bulanan")) { m, s, now ->
             when (val w = m.g(1).ifEmpty { m.value }.replace(Regex("\\s+"), " ")) {
@@ -100,7 +124,9 @@ object QuickParser {
                 "week", "minggu", "pekan", "weekly", "mingguan" -> {
                     s.repeat = Repeat.Weekly(now.dayOfWeek); s.weeklyFromDate = true
                 }
-                "month", "bulan", "monthly", "bulanan" -> s.repeat = Repeat.Monthly()
+                "month", "bulan", "monthly", "bulanan" -> {
+                    s.repeat = Repeat.Monthly(now.dayOfMonth); s.monthlyFromDate = true
+                }
                 else -> {
                     val d = DOW.getValue(w)
                     s.repeat = Repeat.Weekly(d)
@@ -195,6 +221,7 @@ object QuickParser {
             } else today
         }
         if (s.weeklyFromDate) s.repeat = Repeat.Weekly(s.date!!.dayOfWeek)
+        if (s.monthlyFromDate) s.repeat = Repeat.Monthly(s.date!!.dayOfMonth)
         if (s.time != null && s.date == null) s.date = today
 
         val sorted = ranges.sortedBy { it.first }
