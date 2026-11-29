@@ -5,9 +5,11 @@ import java.time.ZoneOffset
 import java.time.LocalDate
 import java.time.Instant
 import java.time.DayOfWeek
+import app.lekas.data.RecurrenceScope
 import app.lekas.domain.Format
 import app.lekas.R
 import androidx.compose.ui.res.stringResource
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.DatePickerDialog
@@ -248,4 +250,42 @@ fun LekasDatePicker(initial: LocalDate, onDismiss: () -> Unit, onPick: (LocalDat
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel), color = c.ink2) } },
     ) { DatePicker(state) }
+}
+
+/** Dialog pilihan cakupan ala Google Calendar: hanya kejadian ini vs kejadian ini dan selanjutnya. */
+@Composable
+fun RecurrenceScopeDialog(
+    title: String,
+    onPick: (RecurrenceScope) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val c = Lekas.colors
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = c.sheet,
+        title = { Text(title, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, color = c.ink) },
+        text = {
+            Column(Modifier.fillMaxWidth()) {
+                Row(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp))
+                        .clickable { onPick(RecurrenceScope.THIS_ONLY) }
+                        .padding(vertical = 13.dp, horizontal = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(stringResource(R.string.scope_this_only), fontSize = 15.sp, color = c.ink)
+                }
+                HorizontalDivider(color = c.line)
+                Row(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp))
+                        .clickable { onPick(RecurrenceScope.THIS_AND_FOLLOWING) }
+                        .padding(vertical = 13.dp, horizontal = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(stringResource(R.string.scope_this_and_following), fontSize = 15.sp, color = c.ink)
+                }
+            }
+        },
+        confirmButton = {},
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel), color = c.ink2) } },
+    )
 }

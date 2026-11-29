@@ -99,7 +99,9 @@ fun LekasScreen(vm: MainViewModel, quickAddRequest: MutableState<Boolean>, openT
 
     var view by rememberSaveable { mutableStateOf(ListView.Today) }
     var quickAdd by rememberSaveable { mutableStateOf(false) }
-    var editing by rememberSaveable { mutableStateOf<Long?>(null) }
+    var editingId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var editingDate by rememberSaveable { mutableStateOf<String?>(null) }
+    var pendingDelete by remember { mutableStateOf<Pair<Long, LocalDate?>?>(null) }
     var showSettings by rememberSaveable { mutableStateOf(false) }
     var showReschedule by rememberSaveable { mutableStateOf(false) }
 
@@ -107,7 +109,7 @@ fun LekasScreen(vm: MainViewModel, quickAddRequest: MutableState<Boolean>, openT
         if (quickAddRequest.value) { quickAdd = true; quickAddRequest.value = false }
     }
     LaunchedEffect(openTaskRequest.value) {
-        openTaskRequest.value?.let { editing = it; openTaskRequest.value = null }
+        openTaskRequest.value?.let { editingId = it; editingDate = null; openTaskRequest.value = null }
     }
 
     val snackbar = remember { SnackbarHostState() }
@@ -169,14 +171,17 @@ fun LekasScreen(vm: MainViewModel, quickAddRequest: MutableState<Boolean>, openT
                                 modifier = Modifier.animateItem(),
                             ) { showReschedule = true }
                         }
-                        items(s.tasks, key = { "t-${it.id}" }) { t ->
+                        items(s.tasks, key = { "t-${it.id}-${it.date ?: "none"}" }) { t ->
                             TaskRow(
                                 task = t, today = today, now = now, timeOnly = s.timeOnly,
                                 modifier = Modifier.animateItem(),
-                                onCheck = { if (t.done) vm.reopen(t.id) else vm.complete(t.id) },
-                                onClick = { editing = t.id },
-                                onSwipeRight = { vm.moveTo(t.id, today.plusDays(1)) },
-                                onSwipeLeft = { vm.delete(t.id) },
+                                onCheck = { if (t.done) vm.reopen(t.id) else vm.complete(t.id, t.date) },
+                                onClick = { editingId = t.id; editingDate = t.date?.toString() },
+                                onSwipeRight = { vm.moveTo(t.id, today.plusDays(1), t.date) },
+                                onSwipeLeft = {
+                                    if (t.repeat != null) pendingDelete = t.id to t.date
+                                    else vm.delete(t.id)
+                                },
                             )
                         }
                     }
@@ -226,13 +231,26 @@ fun LekasScreen(vm: MainViewModel, quickAddRequest: MutableState<Boolean>, openT
     }
 
 
-    editing?.let { id ->
+    editingId?.let { id ->
         val t = open.find { it.id == id }
+        val occDate = editingDate?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
         if (t != null) EditSheet(
             task = t, today = today, defaultRemind = settings.defaultRemind,
-            onSave = { vm.save(it); editing = null },
-            onDelete = { vm.delete(id); editing = null },
-            onDismiss = { editing = null },
+            occurrenceDate = occDate,
+            onSave = { updated, scope -> vm.save(updated, occDate, scope); editingId = null; editingDate = null },
+            onDelete = { scope -> vm.delete(id, occDate, scope); editingId = null; editingDate = null },
+            onDismiss = { editingId = null; editingDate = null },
+        )
+    }
+
+    pendingDelete?.let { (id, occDate) ->
+        RecurrenceScopeDialog(
+            title = stringResource(R.string.scope_delete_title),
+            onPick = { scope ->
+                vm.delete(id, occDate, scope)
+                pendingDelete = null
+            },
+            onDismiss = { pendingDelete = null },
         )
     }
 

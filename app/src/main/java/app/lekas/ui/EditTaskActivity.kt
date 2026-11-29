@@ -28,6 +28,7 @@ class EditTaskActivity : ComponentActivity() {
         enableEdgeToEdge()
         val app = application as LekasApp
         val id = intent.data?.lastPathSegment?.toLongOrNull()
+        val occDate = intent.getStringExtra(EXTRA_OCCURRENCE_DATE)?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
         if (id == null) {
             finish()
             return
@@ -45,12 +46,13 @@ class EditTaskActivity : ComponentActivity() {
                         task = t,
                         today = LocalDate.now(),
                         defaultRemind = settings.defaultRemind,
-                        onSave = { updated ->
-                            app.appScope.launch { app.repo.save(updated) }
+                        occurrenceDate = occDate,
+                        onSave = { updated, scope ->
+                            app.appScope.launch { app.repo.save(updated, occDate, scope) }
                             finish()
                         },
-                        onDelete = {
-                            app.appScope.launch { app.repo.delete(id) }
+                        onDelete = { scope ->
+                            app.appScope.launch { app.repo.delete(id, occDate, scope) }
                             finish()
                         },
                         onDismiss = { finish() },

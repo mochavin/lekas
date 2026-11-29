@@ -39,6 +39,16 @@
     <string name="repeat_weekly">Every %s</string>
     <string name="repeat_monthly">Every month</string>
     <string name="repeat_monthly_day">Every month, day %d</string>
+    <string name="field_repeat_until">Ends</string>
+    <string name="repeat_never">Never</string>
+    <string name="repeat_day_of_month">Day of month</string>
+    <string name="repeat_day_of_month_val">Day %d</string>
+    <string name="repeat_pick_day_title">Repeat on day of month</string>
+    <string name="repeat_pick_day_hint">Months with fewer days use the last day.</string>
+    <string name="scope_delete_title">Delete recurring task</string>
+    <string name="scope_edit_title">Edit recurring task</string>
+    <string name="scope_this_only">This task only</string>
+    <string name="scope_this_and_following">This and following tasks</string>
     <string name="remind_none">No reminder</string>
     <string name="remind_at">At time of task</string>
     <string name="remind_min">%d min before</string>

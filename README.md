@@ -42,6 +42,8 @@ To refresh the images: **Actions → Screenshots → Run workflow**, then downlo
   | `report 25/12`, `25 des`, `dec 25` | that date |
   | `check email in 2d`, `call in 2h`, `3 jam lagi` | relative to now |
   | `gym every mon 6:30`, `setiap hari`, `tiap hari kerja` | recurring task |
+  | `standup every tue & thu`, `olahraga setiap selasa dan kamis` | multi-day weekly recurring task |
+  | `pay rent every 25th`, `bayar kost tiap tgl 5` | monthly recurring task on a specific date |
   | `lusa`, `minggu depan`, `next week` | day after tomorrow / next Monday |
 
 - **Views:** Today (including overdue), Upcoming (by day), Inbox (no date), Completed (history).
