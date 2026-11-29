@@ -37,6 +37,7 @@
     <string name="repeat_weekdays">Setiap hari kerja</string>
     <string name="repeat_weekly">Setiap %s</string>
     <string name="repeat_monthly">Setiap bulan</string>
+    <string name="repeat_monthly_day">Setiap tanggal %d</string>
     <string name="remind_none">Tanpa pengingat</string>
     <string name="remind_at">Tepat waktu</string>
     <string name="remind_min">%d mnt sebelum</string>

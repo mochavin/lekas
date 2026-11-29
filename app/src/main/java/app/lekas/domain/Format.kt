@@ -14,6 +14,9 @@ object Format {
     fun dayName(d: DayOfWeek): String =
         d.getDisplayName(TextStyle.FULL, Strings.locale).replaceFirstChar { it.titlecase(Strings.locale) }
 
+    fun shortDayName(d: DayOfWeek): String =
+        d.getDisplayName(TextStyle.SHORT, Strings.locale).replace(".", "").replaceFirstChar { it.titlecase(Strings.locale) }
+
     fun hm(t: LocalTime): String = "%02d:%02d".format(t.hour, t.minute)
 
     private fun pattern(p: String) = DateTimeFormatter.ofPattern(p, Strings.locale)
@@ -54,8 +57,13 @@ object Format {
         null -> Strings.get(R.string.repeat_none)
         Repeat.Daily -> Strings.get(R.string.repeat_daily)
         Repeat.Weekdays -> Strings.get(R.string.repeat_weekdays)
-        is Repeat.Weekly -> Strings.get(R.string.repeat_weekly, dayName(r.day))
-        Repeat.Monthly -> Strings.get(R.string.repeat_monthly)
+        is Repeat.Weekly -> {
+            val sorted = r.days.sortedBy { it.value }
+            val text = if (sorted.size == 1) dayName(sorted.first()) else sorted.joinToString(", ", transform = ::shortDayName)
+            Strings.get(R.string.repeat_weekly, text)
+        }
+        is Repeat.Monthly -> if (r.dayOfMonth != null) Strings.get(R.string.repeat_monthly_day, r.dayOfMonth)
+            else Strings.get(R.string.repeat_monthly)
     }
 
     val REMIND_OPTIONS: List<Int?> = listOf(null, 0, 5, 10, 15, 30, 60, 1440)

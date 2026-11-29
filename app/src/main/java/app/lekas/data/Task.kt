@@ -11,14 +11,20 @@ import java.time.LocalTime
 sealed interface Repeat {
     data object Daily : Repeat
     data object Weekdays : Repeat
-    data class Weekly(val day: DayOfWeek) : Repeat
-    data object Monthly : Repeat
+    data class Weekly(val days: Set<DayOfWeek>) : Repeat {
+        constructor(day: DayOfWeek) : this(setOf(day))
+        init { require(days.isNotEmpty()) }
+    }
+    /** Pengulangan bulanan pada tanggal [dayOfMonth] (1..31). Null = ikuti tanggal tugas (kompatibilitas lama). */
+    data class Monthly(val dayOfMonth: Int? = null) : Repeat {
+        init { require(dayOfMonth == null || dayOfMonth in 1..31) }
+    }
 
     fun encode(): String = when (this) {
         Daily -> "day"
         Weekdays -> "weekday"
-        is Weekly -> "week:${day.value}"
-        Monthly -> "month"
+        is Weekly -> "week:" + days.map { it.value }.sorted().joinToString(",")
+        is Monthly -> if (dayOfMonth != null) "month:$dayOfMonth" else "month"
     }
 
     companion object {
@@ -26,9 +32,14 @@ sealed interface Repeat {
             s == null -> null
             s == "day" -> Daily
             s == "weekday" -> Weekdays
-            s == "month" -> Monthly
-            s.startsWith("week:") -> s.substringAfter(':').toIntOrNull()
-                ?.takeIf { it in 1..7 }?.let { Weekly(DayOfWeek.of(it)) }
+            s == "month" -> Monthly(null)
+            s.startsWith("month:") -> s.substringAfter(':').toIntOrNull()
+                ?.takeIf { it in 1..31 }?.let { Monthly(it) }
+            s.startsWith("week:") -> s.substringAfter(':').split(',')
+                .mapNotNull { it.toIntOrNull()?.takeIf { n -> n in 1..7 }?.let(DayOfWeek::of) }
+                .toSet()
+                .takeIf { it.isNotEmpty() }
+                ?.let { Weekly(it) }
             else -> null
         }
     }
@@ -38,6 +49,8 @@ sealed interface Repeat {
  * Satu tugas. Tugas yang selesai tetap disimpan ([done] = true) sebagai riwayat.
  * Untuk tugas berulang, setiap penyelesaian membuat entri riwayat baru dengan [fromId]
  * menunjuk ke tugas aslinya, lalu tugas asli pindah ke tanggal berikutnya.
+ * [repeatUntil] membatasi tanggal terakhir pengulangan (inklusif); [skipDates] menyimpan
+ * tanggal kejadian yang dilewati/dilepas dari seri.
  */
 @Entity(tableName = "tasks", indices = [Index("done"), Index("date")])
 data class Task(
@@ -46,6 +59,8 @@ data class Task(
     val date: LocalDate? = null,
     val time: LocalTime? = null,
     val repeat: Repeat? = null,
+    val repeatUntil: LocalDate? = null,
+    val skipDates: Set<LocalDate> = emptySet(),
     /** Menit sebelum [time]; null = tanpa pengingat. */
     val remindMinutes: Int? = null,
     val done: Boolean = false,

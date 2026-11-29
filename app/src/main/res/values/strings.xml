@@ -38,6 +38,7 @@
     <string name="repeat_weekdays">Every weekday</string>
     <string name="repeat_weekly">Every %s</string>
     <string name="repeat_monthly">Every month</string>
+    <string name="repeat_monthly_day">Every month, day %d</string>
     <string name="remind_none">No reminder</string>
     <string name="remind_at">At time of task</string>
     <string name="remind_min">%d min before</string>

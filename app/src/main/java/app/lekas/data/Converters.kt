@@ -11,4 +11,8 @@ class Converters {
     @TypeConverter fun stringToTime(s: String?): LocalTime? = s?.let(LocalTime::parse)
     @TypeConverter fun repeatToString(r: Repeat?): String? = r?.encode()
     @TypeConverter fun stringToRepeat(s: String?): Repeat? = Repeat.decode(s)
+    @TypeConverter fun datesToString(ds: Set<LocalDate>): String = ds.sorted().joinToString(",") { it.toString() }
+    @TypeConverter fun stringToDates(s: String?): Set<LocalDate> =
+        if (s.isNullOrBlank()) emptySet()
+        else s.split(',').mapNotNull { runCatching { LocalDate.parse(it) }.getOrNull() }.toSet()
 }

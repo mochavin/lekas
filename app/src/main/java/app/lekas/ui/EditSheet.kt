@@ -126,10 +126,17 @@ fun EditSheet(
             FieldRow(Icons.Outlined.Schedule, stringResource(R.string.field_time), time?.let(Format::hm) ?: stringResource(R.string.no_time)) { pickTime = true }
 
             val weekly = Repeat.Weekly((date ?: today).dayOfWeek)
+            val monthly = Repeat.Monthly((date ?: today).dayOfMonth)
             ChoiceRow(
                 Icons.Rounded.Repeat, stringResource(R.string.field_repeat),
-                value = repeat?.let { if (it is Repeat.Weekly) weekly else it },
-                options = listOf(null, Repeat.Daily, Repeat.Weekdays, weekly, Repeat.Monthly),
+                value = repeat?.let {
+                    when (it) {
+                        is Repeat.Weekly -> weekly
+                        is Repeat.Monthly -> monthly
+                        else -> it
+                    }
+                },
+                options = listOf(null, Repeat.Daily, Repeat.Weekdays, weekly, monthly),
                 labelOf = { Format.repeatLabel(it) },
             ) { repeat = it; if (it != null && date == null) date = today }
 

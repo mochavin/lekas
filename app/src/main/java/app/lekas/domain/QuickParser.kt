@@ -100,7 +100,7 @@ object QuickParser {
                 "week", "minggu", "pekan", "weekly", "mingguan" -> {
                     s.repeat = Repeat.Weekly(now.dayOfWeek); s.weeklyFromDate = true
                 }
-                "month", "bulan", "monthly", "bulanan" -> s.repeat = Repeat.Monthly
+                "month", "bulan", "monthly", "bulanan" -> s.repeat = Repeat.Monthly()
                 else -> {
                     val d = DOW.getValue(w)
                     s.repeat = Repeat.Weekly(d)
