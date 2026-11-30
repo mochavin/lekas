@@ -62,6 +62,7 @@
     <string name="keep_days">%d days</string>
     <string name="keep_year">1 year</string>
     <string name="qa_placeholder">New task</string>
+    <string name="desc_placeholder">Description</string>
     <string name="qa_add">Add</string>
     <string name="qa_default">" (default)"</string>
     <string name="no_date">No date</string>

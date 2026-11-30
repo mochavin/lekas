@@ -56,6 +56,7 @@ sealed interface Repeat {
 data class Task(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val title: String,
+    val description: String = "",
     val date: LocalDate? = null,
     val time: LocalTime? = null,
     val repeat: Repeat? = null,

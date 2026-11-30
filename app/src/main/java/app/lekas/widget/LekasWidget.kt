@@ -242,6 +242,7 @@ private fun HeaderRow(h: WidgetItem.Header, c: WidgetColors) {
 private fun TaskRowW(item: WidgetItem.Item, checked: Boolean, c: WidgetColors, today: LocalDate, now: LocalTime) {
     val context = LocalContext.current
     val t = item.task
+    val desc = Format.descriptionPreview(t.description)
     val label = Format.dateLabel(t.date, t.time, today, item.timeOnly)
     val meta = listOfNotNull(label.ifEmpty { null }, if (t.repeat != null) "↻" else null).joinToString("  ")
     val metaColor = when {
@@ -287,6 +288,10 @@ private fun TaskRowW(item: WidgetItem.Item, checked: Boolean, c: WidgetColors, t
                         color = if (checked) c.muted else c.ink, fontSize = (14f * c.k).sp,
                         textDecoration = if (checked) TextDecoration.LineThrough else TextDecoration.None,
                     ),
+                )
+                if (desc.isNotEmpty()) Text(
+                    desc, maxLines = 1,
+                    style = TextStyle(color = c.muted, fontSize = (11.5f * c.k).sp),
                 )
                 if (meta.isNotEmpty()) Text(meta, style = TextStyle(color = metaColor, fontSize = (11.5f * c.k).sp))
             }

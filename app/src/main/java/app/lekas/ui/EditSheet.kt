@@ -23,6 +23,7 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.Notes
 import androidx.compose.material.icons.outlined.CalendarToday
 import androidx.compose.material.icons.outlined.EventBusy
 import androidx.compose.material.icons.outlined.NotificationsNone
@@ -33,6 +34,7 @@ import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -88,6 +90,7 @@ fun EditSheet(
     val isPrimaryOccurrence = initialDate == task.date
 
     var title by remember(task.id, initialDate) { mutableStateOf(task.title) }
+    var description by remember(task.id, initialDate) { mutableStateOf(task.description) }
     var date by remember(task.id, initialDate) { mutableStateOf(initialDate) }
     var time by remember(task.id, initialDate) { mutableStateOf(task.time) }
     var repeat by remember(task.id, initialDate) { mutableStateOf(task.repeat) }
@@ -116,6 +119,7 @@ fun EditSheet(
         val until = if (repeat != null) repeatUntil else null
         return task.copy(
             title = title.trim().ifEmpty { task.title },
+            description = description.trim(),
             date = d,
             time = time,
             repeat = repeat,
@@ -159,8 +163,40 @@ fun EditSheet(
                     textStyle = TextStyle(fontSize = 19.sp, fontWeight = FontWeight.Medium, color = c.ink),
                     cursorBrush = SolidColor(c.accent),
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 2.dp),
                 )
+                Row(
+                    Modifier.fillMaxWidth().padding(top = 2.dp, bottom = 10.dp),
+                    verticalAlignment = Alignment.Top,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Icon(
+                        Icons.AutoMirrored.Outlined.Notes,
+                        contentDescription = null,
+                        tint = if (description.isBlank()) c.muted else c.ink2,
+                        modifier = Modifier.padding(top = 2.dp).size(16.dp),
+                    )
+                    BasicTextField(
+                        value = description,
+                        onValueChange = { description = it },
+                        maxLines = 6,
+                        textStyle = TextStyle(fontSize = 14.sp, lineHeight = 20.sp, color = c.ink2),
+                        cursorBrush = SolidColor(c.accent),
+                        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                        modifier = Modifier.weight(1f),
+                        decorationBox = { inner ->
+                            Box {
+                                if (description.isEmpty()) Text(
+                                    stringResource(R.string.desc_placeholder),
+                                    fontSize = 14.sp,
+                                    lineHeight = 20.sp,
+                                    color = c.muted,
+                                )
+                                inner()
+                            }
+                        },
+                    )
+                }
                 val nextMonday = today.with(TemporalAdjusters.next(DayOfWeek.MONDAY))
                 FlowRow(
                     Modifier.fillMaxWidth().padding(bottom = 6.dp),

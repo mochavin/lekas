@@ -90,4 +90,9 @@ object Format {
         365 -> Strings.get(R.string.keep_year)
         else -> Strings.get(R.string.keep_days, d)
     }
+
+    private val WHITESPACE = Regex("\\s+")
+
+    /** Ringkasan satu baris untuk pratinjau deskripsi tugas di daftar, widget, dan notifikasi. */
+    fun descriptionPreview(description: String): String = description.trim().replace(WHITESPACE, " ")
 }

@@ -61,6 +61,7 @@
     <string name="keep_days">%d hari</string>
     <string name="keep_year">1 tahun</string>
     <string name="qa_placeholder">Tugas baru</string>
+    <string name="desc_placeholder">Deskripsi</string>
     <string name="qa_add">Tambah</string>
     <string name="qa_default">" (bawaan)"</string>
     <string name="no_date">Tanpa tanggal</string>

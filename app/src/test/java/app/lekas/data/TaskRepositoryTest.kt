@@ -1,5 +1,6 @@
 package app.lekas.data
 
+import app.lekas.domain.Format
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
@@ -172,5 +173,33 @@ class TaskRepositoryTest {
 
         repo.complete(added.id, tue1)
         assertEquals(tue3, repo.get(added.id)!!.date)
+    }
+
+    @Test fun descriptionPersistedOnEditCompleteAndUndo() = runBlocking {
+        val dao = FakeTaskDao()
+        val repo = TaskRepository(dao) { tue1 }
+        val added = repo.add(Task(title = "Buy milk", description = "Oat milk, 2 cartons", date = tue1))
+        assertEquals("Oat milk, 2 cartons", repo.get(added.id)?.description)
+
+        val undo = repo.save(added.copy(description = "Almond milk"))
+        assertEquals("Almond milk", repo.get(added.id)?.description)
+
+        repo.undo(undo!!)
+        assertEquals("Oat milk, 2 cartons", repo.get(added.id)?.description)
+    }
+
+    @Test fun descriptionPreservedAcrossRecurringCompletion() = runBlocking {
+        val dao = FakeTaskDao()
+        val repo = TaskRepository(dao) { tue1 }
+        val added = repo.add(
+            Task(title = "Sync", description = "Check metrics\nShare blockers", date = tue1, repeat = Repeat.Weekly(DayOfWeek.TUESDAY))
+        )
+
+        repo.complete(added.id, tue1)
+        val next = repo.get(added.id)!!
+        val history = dao.all().first { it.done }
+        assertEquals("Check metrics\nShare blockers", next.description)
+        assertEquals("Check metrics\nShare blockers", history.description)
+        assertEquals("Check metrics Share blockers", Format.descriptionPreview(next.description))
     }
 }

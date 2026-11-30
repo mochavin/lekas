@@ -37,6 +37,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.lekas.data.Task
@@ -87,6 +88,18 @@ fun TaskRow(
                     color = titleColor,
                     textDecoration = if (done) TextDecoration.LineThrough else null,
                 )
+                val desc = remember(task.description) { Format.descriptionPreview(task.description) }
+                if (desc.isNotEmpty()) {
+                    Text(
+                        desc,
+                        fontSize = 12.5.sp,
+                        lineHeight = 17.sp,
+                        color = c.muted,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(top = 2.dp),
+                    )
+                }
                 Meta(task, today, now, timeOnly)
             }
         }

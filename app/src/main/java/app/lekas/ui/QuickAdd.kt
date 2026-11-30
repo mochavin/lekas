@@ -141,6 +141,7 @@ fun QuickAddSheet(defaultDate: LocalDate?, defaultRemind: Int?, onAdd: (Task) ->
 fun QuickAddContent(defaultDate: LocalDate?, defaultRemind: Int?, onAdd: (Task) -> Unit) {
     val c = Lekas.colors
     var value by remember { mutableStateOf(TextFieldValue("")) }
+    var description by remember { mutableStateOf("") }
     var remindOverride by remember { mutableStateOf<Int?>(null) }
     var remindTouched by remember { mutableStateOf(false) }
     var submitted by remember { mutableStateOf(false) }
@@ -162,7 +163,7 @@ fun QuickAddContent(defaultDate: LocalDate?, defaultRemind: Int?, onAdd: (Task) 
         keyboard?.hide()
         onAdd(
             Task(
-                title = parsed.title, date = date, time = parsed.time, repeat = parsed.repeat,
+                title = parsed.title, description = description.trim(), date = date, time = parsed.time, repeat = parsed.repeat,
                 remindMinutes = if (parsed.time != null) remind else null,
             )
         )
@@ -178,10 +179,25 @@ fun QuickAddContent(defaultDate: LocalDate?, defaultRemind: Int?, onAdd: (Task) 
             visualTransformation = Highlight(parsed.ranges, c.bg, c.accent),
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
             keyboardActions = KeyboardActions(onDone = { submit() }),
-            modifier = Modifier.fillMaxWidth().focusRequester(focus).padding(vertical = 8.dp),
+            modifier = Modifier.fillMaxWidth().focusRequester(focus).padding(top = 8.dp, bottom = 2.dp),
             decorationBox = { inner ->
                 Box {
                     if (value.text.isEmpty()) Text(stringResource(R.string.qa_placeholder), fontSize = 17.sp, color = c.muted)
+                    inner()
+                }
+            },
+        )
+        BasicTextField(
+            value = description,
+            onValueChange = { description = it },
+            maxLines = 4,
+            textStyle = TextStyle(fontSize = 13.5.sp, lineHeight = 19.sp, color = c.ink2),
+            cursorBrush = SolidColor(c.accent),
+            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+            modifier = Modifier.fillMaxWidth().padding(top = 2.dp, bottom = 4.dp),
+            decorationBox = { inner ->
+                Box {
+                    if (description.isEmpty()) Text(stringResource(R.string.desc_placeholder), fontSize = 13.5.sp, lineHeight = 19.sp, color = c.muted)
                     inner()
                 }
             },

@@ -59,22 +59,28 @@ object Notifications {
     fun showReminder(context: Context, task: Task) {
         if (!allowed(context)) return
         val today = LocalDate.now()
-        val text = listOfNotNull(
+        val meta = listOfNotNull(
             Format.dateLabel(task.date, task.time, today).ifEmpty { null },
             task.repeat?.let(Format::repeatLabel),
         ).joinToString(" · ")
-        val n = NotificationCompat.Builder(context, CHANNEL_REMINDERS)
+        val desc = task.description.trim()
+        val collapsed = listOfNotNull(meta.ifEmpty { null }, Format.descriptionPreview(desc).ifEmpty { null }).joinToString(" · ")
+        val builder = NotificationCompat.Builder(context, CHANNEL_REMINDERS)
             .setSmallIcon(R.drawable.ic_notif)
             .setContentTitle(task.title)
-            .setContentText(text)
+            .setContentText(collapsed)
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setAutoCancel(true)
             .setContentIntent(openApp(context, taskUri(task.id), task.id.toInt()))
             .addAction(0, context.getString(R.string.notif_done), action(context, ReminderScheduler.ACTION_DONE, task.id))
             .addAction(0, context.getString(R.string.notif_snooze), action(context, ReminderScheduler.ACTION_SNOOZE, task.id))
-            .build()
-        runCatching { NotificationManagerCompat.from(context).notify(task.id.toInt(), n) }
+        if (desc.isNotEmpty()) {
+            builder.setStyle(
+                NotificationCompat.BigTextStyle().bigText(listOfNotNull(meta.ifEmpty { null }, desc).joinToString("\n"))
+            )
+        }
+        runCatching { NotificationManagerCompat.from(context).notify(task.id.toInt(), builder.build()) }
     }
 
     @SuppressLint("MissingPermission")
