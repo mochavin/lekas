@@ -19,11 +19,14 @@ class QuickAddActivity : ComponentActivity() {
         enableEdgeToEdge()
         val app = application as LekasApp
         val inbox = intent.getBooleanExtra(EXTRA_INBOX, false)
+        val initialDate = if (inbox) null else intent.getStringExtra(EXTRA_DATE)
+            ?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+            ?: LocalDate.now()
         setContent {
             val settings by app.settings.flow.collectAsStateWithLifecycle(Settings())
             LekasTheme(settings.theme, settings.accent, settings.textScale) {
                 QuickAddSheet(
-                    defaultDate = if (inbox) null else LocalDate.now(),
+                    defaultDate = initialDate,
                     defaultRemind = settings.defaultRemind,
                     onAdd = { t -> app.appScope.launch { app.repo.add(t) } },
                     onDismiss = { finish() },
@@ -34,5 +37,6 @@ class QuickAddActivity : ComponentActivity() {
 
     companion object {
         const val EXTRA_INBOX = "inbox"
+        const val EXTRA_DATE = "date"
     }
 }

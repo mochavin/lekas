@@ -33,6 +33,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
@@ -57,6 +58,7 @@ fun TaskRow(
     now: LocalTime,
     timeOnly: Boolean,
     modifier: Modifier = Modifier,
+    background: Color = Lekas.colors.bg,
     onCheck: () -> Unit,
     onClick: () -> Unit,
     onSwipeRight: (() -> Unit)? = null,
@@ -74,7 +76,7 @@ fun TaskRow(
 
     val content: @Composable () -> Unit = {
         Row(
-            Modifier.fillMaxWidth().background(c.bg).clickable(enabled = !task.done, onClick = onClick)
+            Modifier.fillMaxWidth().background(background).clickable(enabled = !task.done, onClick = onClick)
                 .padding(start = 10.dp, end = 18.dp),
             verticalAlignment = Alignment.Top,
         ) {
