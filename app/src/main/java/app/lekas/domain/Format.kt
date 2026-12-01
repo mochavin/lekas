@@ -5,6 +5,7 @@ import app.lekas.data.Repeat
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalTime
+import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 import java.time.temporal.ChronoUnit
@@ -52,6 +53,9 @@ object Format {
 
     fun longDate(d: LocalDate): String =
         "${dayName(d.dayOfWeek)}, ${d.format(pattern("d MMMM yyyy"))}"
+
+    fun monthYear(ym: YearMonth): String =
+        ym.atDay(1).format(pattern("MMMM yyyy")).replaceFirstChar { it.titlecase(Strings.locale) }
 
     fun repeatLabel(r: Repeat?): String = when (r) {
         null -> Strings.get(R.string.repeat_none)
