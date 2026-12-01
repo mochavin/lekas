@@ -128,6 +128,11 @@
     <string name="swipe_delete">Delete</string>
     <string name="done_at">Done %s</string>
     <string name="widget_choose_view">Choose view</string>
+    <string name="calendar_widget_label">Lekas Calendar</string>
+    <string name="calendar_widget_description">Monthly calendar overview of your tasks</string>
+    <string name="cd_prev_month">Previous month</string>
+    <string name="cd_next_month">Next month</string>
+    <string name="calendar_empty_day">No tasks on this day.</string>
     <string name="channel_reminders">Task reminders</string>
     <string name="channel_summary">Morning summary</string>
     <string name="notif_done">Done</string>

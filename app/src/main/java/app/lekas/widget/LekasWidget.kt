@@ -107,7 +107,7 @@ class LekasWidgetReceiver : GlanceAppWidgetReceiver() {
 }
 
 /** Warna widget dari token yang sama dengan aplikasi, termasuk warna aksen pilihan. */
-private class WidgetColors(settings: Settings) {
+internal class WidgetColors(settings: Settings) {
     /** Faktor ukuran teks dari Pengaturan. */
     val k = settings.textScale.factor
     private val l = lekasColors(false, settings.accent)
@@ -122,6 +122,7 @@ private class WidgetColors(settings: Settings) {
     val ink = p(l.ink, d.ink)
     val ink2 = p(l.ink2, d.ink2)
     val muted = p(l.muted, d.muted)
+    val faint = p(l.muted.copy(alpha = 0.4f), d.muted.copy(alpha = 0.4f))
     val line = p(l.line, d.line)
     val accent = p(l.accent, d.accent)
     val onAccent = p(l.bg, d.bg)

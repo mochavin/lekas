@@ -127,6 +127,11 @@
     <string name="swipe_delete">Hapus</string>
     <string name="done_at">Selesai %s</string>
     <string name="widget_choose_view">Pilih tampilan</string>
+    <string name="calendar_widget_label">Kalender Lekas</string>
+    <string name="calendar_widget_description">Ringkasan tugas dalam kalender bulanan</string>
+    <string name="cd_prev_month">Bulan sebelumnya</string>
+    <string name="cd_next_month">Bulan berikutnya</string>
+    <string name="calendar_empty_day">Tidak ada tugas di tanggal ini.</string>
     <string name="channel_reminders">Pengingat tugas</string>
     <string name="channel_summary">Ringkasan pagi</string>
     <string name="notif_done">Selesai</string>

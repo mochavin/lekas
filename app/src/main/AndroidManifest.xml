@@ -53,6 +53,13 @@
             android:taskAffinity=""
             android:theme="@style/Theme.Lekas.QuickAdd" />
 
+        <activity
+            android:name=".widget.CalendarDayActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:taskAffinity=""
+            android:theme="@style/Theme.Lekas.QuickAdd" />
+
         <receiver
             android:name=".widget.LekasWidgetReceiver"
             android:exported="true"
@@ -63,6 +70,18 @@
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/lekas_widget_info" />
+        </receiver>
+
+        <receiver
+            android:name=".widget.CalendarWidgetReceiver"
+            android:exported="true"
+            android:label="@string/calendar_widget_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/lekas_calendar_widget_info" />
         </receiver>
 
         <receiver

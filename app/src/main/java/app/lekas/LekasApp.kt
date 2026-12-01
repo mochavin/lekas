@@ -8,6 +8,7 @@ import app.lekas.data.SettingsStore
 import app.lekas.data.TaskRepository
 import app.lekas.reminders.Notifications
 import app.lekas.reminders.ReminderScheduler
+import app.lekas.widget.CalendarWidget
 import app.lekas.widget.LekasWidget
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -17,11 +18,16 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 class LekasApp : Application() {
+    private suspend fun refreshWidgets() {
+        LekasWidget.refresh(this)
+        CalendarWidget.refresh(this)
+    }
+
     /** Bahasa berubah: perbarui nama channel notifikasi dan teks widget. */
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
         Notifications.ensureChannels(this)
-        appScope.launch { LekasWidget.refresh(this@LekasApp) }
+        appScope.launch { refreshWidgets() }
     }
 
     val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
@@ -36,13 +42,13 @@ class LekasApp : Application() {
         repo.listeners += { changed, removed ->
             changed.forEach { ReminderScheduler.schedule(this, it) }
             removed.forEach { ReminderScheduler.cancel(this, it) }
-            LekasWidget.refresh(this)
+            refreshWidgets()
         }
 
         // Widget ikut berubah saat tema, warna aksen, ukuran teks, atau urutan tugas diganti.
         appScope.launch {
             settings.flow.map { listOf(it.theme, it.accent, it.textScale, it.taskOrder) }.distinctUntilChanged().collect {
-                LekasWidget.refresh(this@LekasApp)
+                refreshWidgets()
             }
         }
 
