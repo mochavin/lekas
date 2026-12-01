@@ -24,7 +24,19 @@ enum class ListView(@StringRes val title: Int) {
 
 /** Pengelompokan tugas yang dipakai bersama oleh aplikasi dan widget. */
 object TaskLists {
-    val order: Comparator<Task> = compareBy({ it.date ?: LocalDate.MAX }, { it.time ?: LocalTime.MAX }, { it.createdAt })
+    private fun priority(t: Task): Int = when {
+        t.repeat == null && t.time != null -> 0
+        t.repeat == null -> 1
+        t.time != null -> 2
+        else -> 3
+    }
+
+    val order: Comparator<Task> = compareBy(
+        { it.date ?: LocalDate.MAX },
+        ::priority,
+        { it.time ?: LocalTime.MAX },
+        { it.createdAt },
+    )
 
     fun isOverdue(t: Task, today: LocalDate, now: LocalTime): Boolean {
         val d = t.date ?: return false
@@ -65,7 +77,7 @@ object TaskLists {
                 if (later.isNotEmpty()) add(Section("later", Strings.get(R.string.section_later), later, timeOnly = false))
             }
             ListView.Inbox -> listOf(
-                Section("inbox", "", open.filter { it.date == null }.sortedBy { it.createdAt }, timeOnly = false)
+                Section("inbox", "", open.filter { it.date == null }.sortedWith(order), timeOnly = false)
             ).filter { it.tasks.isNotEmpty() }
             ListView.Done -> {
                 val zone = ZoneId.systemDefault()

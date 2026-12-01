@@ -6,6 +6,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 import java.time.DayOfWeek
 import java.time.LocalDate
+import java.time.LocalTime
 
 class TaskListsTest {
     private val today = LocalDate.of(2026, 12, 1) // Tuesday
@@ -36,6 +37,61 @@ class TaskListsTest {
         assertEquals(
             listOf(LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 8), LocalDate.of(2026, 12, 10)),
             dates,
+        )
+    }
+
+    @Test fun ordersByPriorityWithinSameDay() {
+        val recurringNoTimeLate = Task(id = 1, title = "rec-notime-2", date = today, repeat = Repeat.Daily, createdAt = 200)
+        val recurringNoTimeEarly = Task(id = 2, title = "rec-notime-1", date = today, repeat = Repeat.Daily, createdAt = 100)
+        val recurringWithTimeLate = Task(id = 3, title = "rec-time-15", date = today, time = LocalTime.of(15, 0), repeat = Repeat.Daily, createdAt = 50)
+        val recurringWithTimeEarly = Task(id = 4, title = "rec-time-08", date = today, time = LocalTime.of(8, 0), repeat = Repeat.Daily, createdAt = 300)
+        val plainNoTimeLate = Task(id = 5, title = "plain-notime-2", date = today, createdAt = 400)
+        val plainNoTimeEarly = Task(id = 6, title = "plain-notime-1", date = today, createdAt = 150)
+        val plainWithTimeLate = Task(id = 7, title = "plain-time-14", date = today, time = LocalTime.of(14, 0), createdAt = 20)
+        val plainWithTimeEarly = Task(id = 8, title = "plain-time-09", date = today, time = LocalTime.of(9, 0), createdAt = 500)
+
+        val input = listOf(
+            recurringNoTimeLate,
+            recurringWithTimeLate,
+            plainNoTimeLate,
+            plainWithTimeLate,
+            recurringNoTimeEarly,
+            recurringWithTimeEarly,
+            plainNoTimeEarly,
+            plainWithTimeEarly,
+        )
+
+        val expected = listOf(
+            "plain-time-09",
+            "plain-time-14",
+            "plain-notime-1",
+            "plain-notime-2",
+            "rec-time-08",
+            "rec-time-15",
+            "rec-notime-1",
+            "rec-notime-2",
+        )
+
+        val todayTitles = TaskLists.sections(ListView.Today, input, emptyList(), today)
+            .flatMap { it.tasks }.map { it.title }
+        assertEquals(expected, todayTitles)
+
+        val upcomingTodayTitles = TaskLists.sections(ListView.Upcoming, input, emptyList(), today, days = 7)
+            .first { it.key == "day-$today" }.tasks.map { it.title }
+        assertEquals(expected, upcomingTodayTitles)
+    }
+
+    @Test fun ordersByDateThenPriorityAcrossDays() {
+        val tomorrow = today.plusDays(1)
+        val input = listOf(
+            Task(id = 1, title = "tomorrow-plain-time", date = tomorrow, time = LocalTime.of(8, 0)),
+            Task(id = 2, title = "today-rec-notime", date = today, repeat = Repeat.Daily),
+            Task(id = 3, title = "today-plain-notime", date = today),
+        )
+        val sorted = input.sortedWith(TaskLists.order).map { it.title }
+        assertEquals(
+            listOf("today-plain-notime", "today-rec-notime", "tomorrow-plain-time"),
+            sorted,
         )
     }
 }
