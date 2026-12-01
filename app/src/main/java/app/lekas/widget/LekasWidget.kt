@@ -58,6 +58,7 @@ import app.lekas.data.Settings
 import app.lekas.data.Task
 import app.lekas.domain.Format
 import app.lekas.domain.ListView
+import app.lekas.domain.TaskGroup
 import app.lekas.domain.TaskLists
 import app.lekas.reminders.Notifications
 import app.lekas.ui.EditTaskActivity
@@ -140,9 +141,9 @@ private fun widgetItemId(task: Task): Long {
 
 private fun widgetCheckKey(task: Task): String = "${task.id}:${task.date ?: ""}"
 
-private fun widgetItems(view: ListView, open: List<Task>, today: LocalDate): List<WidgetItem> {
+private fun widgetItems(view: ListView, open: List<Task>, today: LocalDate, taskOrder: List<TaskGroup>): List<WidgetItem> {
     var headerId = -1L
-    return TaskLists.sections(view, open, emptyList(), today, days = 7).flatMap { s ->
+    return TaskLists.sections(view, open, emptyList(), today, days = 7, taskOrder = taskOrder).flatMap { s ->
         buildList {
             if (s.label.isNotEmpty()) add(WidgetItem.Header(headerId--, s.label, s.muted, s.overdue))
             s.tasks.forEach { add(WidgetItem.Item(widgetItemId(it), it, s.timeOnly)) }
@@ -162,7 +163,7 @@ private fun WidgetContent(
 ) {
     val context = LocalContext.current
     val c = WidgetColors(settings)
-    val rows = widgetItems(view, open, today)
+    val rows = widgetItems(view, open, today, settings.taskOrder)
 
     Column(GlanceModifier.fillMaxSize().cornerRadius(24.dp).background(c.surface)) {
         Row(

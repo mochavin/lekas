@@ -94,4 +94,44 @@ class TaskListsTest {
             sorted,
         )
     }
+
+    @Test fun respectsCustomTaskOrder() {
+        val customOrder = listOf(
+            TaskGroup.RecurringTimed,
+            TaskGroup.Timed,
+            TaskGroup.RecurringUntimed,
+            TaskGroup.Untimed,
+        )
+        val input = listOf(
+            Task(id = 1, title = "plain-notime", date = today),
+            Task(id = 2, title = "plain-time", date = today, time = LocalTime.of(9, 0)),
+            Task(id = 3, title = "rec-notime", date = today, repeat = Repeat.Daily),
+            Task(id = 4, title = "rec-time", date = today, time = LocalTime.of(10, 0), repeat = Repeat.Daily),
+        )
+        val expected = listOf("rec-time", "plain-time", "rec-notime", "plain-notime")
+
+        val todayTitles = TaskLists.sections(ListView.Today, input, emptyList(), today, taskOrder = customOrder)
+            .flatMap { it.tasks }.map { it.title }
+        assertEquals(expected, todayTitles)
+
+        val upcomingTitles = TaskLists.sections(ListView.Upcoming, input, emptyList(), today, days = 7, taskOrder = customOrder)
+            .first { it.key == "day-$today" }.tasks.map { it.title }
+        assertEquals(expected, upcomingTitles)
+    }
+
+    @Test fun taskGroupEncodeDecodeAndNormalize() {
+        val custom = listOf(
+            TaskGroup.RecurringUntimed,
+            TaskGroup.Timed,
+            TaskGroup.RecurringTimed,
+            TaskGroup.Untimed,
+        )
+        assertEquals(custom, TaskGroup.decode(TaskGroup.encode(custom)))
+        assertEquals(TaskGroup.DEFAULT, TaskGroup.decode(null))
+        assertEquals(TaskGroup.DEFAULT, TaskGroup.decode(""))
+        assertEquals(
+            listOf(TaskGroup.RecurringTimed, TaskGroup.Timed, TaskGroup.Untimed, TaskGroup.RecurringUntimed),
+            TaskGroup.decode("RecurringTimed,invalid,RecurringTimed"),
+        )
+    }
 }

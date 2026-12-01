@@ -23,16 +23,20 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
@@ -54,6 +58,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.lekas.data.Settings
 import app.lekas.domain.Format
+import app.lekas.domain.TaskGroup
 import app.lekas.ui.theme.AccentColor
 import app.lekas.ui.theme.Lekas
 import app.lekas.ui.theme.SerifTitle
@@ -144,6 +149,9 @@ fun SettingsSheet(
                 LanguageRow()
             }
 
+            Group(stringResource(R.string.group_task_order))
+            TaskOrderSection(settings.taskOrder) { next -> onChange { it.copy(taskOrder = next) } }
+
             Group(stringResource(R.string.group_reminders))
             ChoiceRow(null, stringResource(R.string.default_reminder), settings.defaultRemind, Format.REMIND_OPTIONS, { Format.remindLabel(it) }) { v ->
                 onChange { it.copy(defaultRemind = v) }
@@ -214,6 +222,83 @@ private fun Group(label: String) {
         label.uppercase(), fontSize = 11.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.8.sp,
         color = Lekas.colors.muted, modifier = Modifier.padding(top = 24.dp, bottom = 2.dp),
     )
+}
+
+@Composable
+private fun TaskOrderSection(order: List<TaskGroup>, onChange: (List<TaskGroup>) -> Unit) {
+    val c = Lekas.colors
+    val items = TaskGroup.normalize(order)
+    Text(
+        stringResource(R.string.task_order_desc),
+        fontSize = 11.5.sp,
+        color = c.muted,
+        modifier = Modifier.padding(top = 2.dp, bottom = 8.dp),
+    )
+    Column(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).border(1.dp, c.line, RoundedCornerShape(14.dp)),
+    ) {
+        items.forEachIndexed { i, group ->
+            Row(
+                Modifier.fillMaxWidth().padding(start = 14.dp, end = 4.dp, top = 2.dp, bottom = 2.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    "${i + 1}.",
+                    fontSize = 12.5.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = c.muted,
+                    modifier = Modifier.width(22.dp),
+                )
+                Text(
+                    stringResource(group.label),
+                    fontSize = 14.sp,
+                    color = c.ink,
+                    modifier = Modifier.weight(1f),
+                )
+                IconButton(
+                    onClick = {
+                        val next = items.toMutableList()
+                        next[i] = next[i - 1].also { next[i - 1] = next[i] }
+                        onChange(next)
+                    },
+                    enabled = i > 0,
+                    modifier = Modifier.size(36.dp),
+                ) {
+                    Icon(
+                        Icons.Rounded.KeyboardArrowUp,
+                        contentDescription = stringResource(R.string.cd_move_up),
+                        tint = if (i > 0) c.ink2 else c.line,
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
+                IconButton(
+                    onClick = {
+                        val next = items.toMutableList()
+                        next[i] = next[i + 1].also { next[i + 1] = next[i] }
+                        onChange(next)
+                    },
+                    enabled = i < items.lastIndex,
+                    modifier = Modifier.size(36.dp),
+                ) {
+                    Icon(
+                        Icons.Rounded.KeyboardArrowDown,
+                        contentDescription = stringResource(R.string.cd_move_down),
+                        tint = if (i < items.lastIndex) c.ink2 else c.line,
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
+            }
+            if (i < items.lastIndex) HorizontalDivider(color = c.line)
+        }
+    }
+    if (items != TaskGroup.DEFAULT) {
+        TextButton(
+            onClick = { onChange(TaskGroup.DEFAULT) },
+            modifier = Modifier.padding(top = 2.dp),
+        ) {
+            Text(stringResource(R.string.reset_default), color = c.accent, fontSize = 12.5.sp)
+        }
+    }
 }
 
 /** Bahasa aplikasi (Android 13+): ikuti sistem, English, atau Bahasa Indonesia. */

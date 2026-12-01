@@ -39,9 +39,9 @@ class LekasApp : Application() {
             LekasWidget.refresh(this)
         }
 
-        // Widget ikut berubah saat tema atau warna aksen diganti.
+        // Widget ikut berubah saat tema, warna aksen, ukuran teks, atau urutan tugas diganti.
         appScope.launch {
-            settings.flow.map { Triple(it.theme, it.accent, it.textScale) }.distinctUntilChanged().collect {
+            settings.flow.map { listOf(it.theme, it.accent, it.textScale, it.taskOrder) }.distinctUntilChanged().collect {
                 LekasWidget.refresh(this@LekasApp)
             }
         }

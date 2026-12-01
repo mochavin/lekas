@@ -98,6 +98,15 @@
     <string name="accent_mono">Monokrom</string>
     <string name="language">Bahasa</string>
     <string name="language_system">Ikuti sistem</string>
+    <string name="group_task_order">Urutan tugas</string>
+    <string name="task_order_desc">Prioritas dari atas ke bawah di aplikasi dan widget</string>
+    <string name="order_timed">Tugas dengan waktu</string>
+    <string name="order_untimed">Tugas tanpa waktu</string>
+    <string name="order_rec_timed">Tugas berulang dengan waktu</string>
+    <string name="order_rec_untimed">Tugas berulang tanpa waktu</string>
+    <string name="cd_move_up">Pindah ke atas</string>
+    <string name="cd_move_down">Pindah ke bawah</string>
+    <string name="reset_default">Atur ulang bawaan</string>
     <string name="group_reminders">Pengingat</string>
     <string name="default_reminder">Pengingat bawaan</string>
     <string name="morning_summary">Ringkasan pagi</string>

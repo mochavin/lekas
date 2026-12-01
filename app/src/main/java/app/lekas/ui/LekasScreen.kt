@@ -151,7 +151,9 @@ fun LekasScreen(vm: MainViewModel, quickAddRequest: MutableState<Boolean>, openT
                 },
                 label = "view",
             ) { v ->
-                val sections = remember(v, open, done, today) { TaskLists.sections(v, open, done, today) }
+                val sections = remember(v, open, done, today, settings.taskOrder) {
+                    TaskLists.sections(v, open, done, today, taskOrder = settings.taskOrder)
+                }
                 LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 96.dp)) {
                     if (v != ListView.Upcoming && sections.all { it.tasks.isEmpty() }) {
                         item("empty") {

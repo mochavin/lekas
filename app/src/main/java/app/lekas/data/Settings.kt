@@ -8,6 +8,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import app.lekas.domain.TaskGroup
 import app.lekas.ui.theme.AccentColor
 import app.lekas.ui.theme.TextScale
 import app.lekas.ui.theme.ThemeMode
@@ -20,6 +21,8 @@ data class Settings(
     val theme: ThemeMode = ThemeMode.System,
     val accent: AccentColor = AccentColor.Brass,
     val textScale: TextScale = TextScale.Default,
+    /** Urutan prioritas kategori tugas dari atas ke bawah. */
+    val taskOrder: List<TaskGroup> = TaskGroup.DEFAULT,
     /** Pengingat bawaan untuk tugas baru yang punya jam; null = tanpa pengingat. */
     val defaultRemind: Int? = 0,
     val morningSummary: Boolean = true,
@@ -35,6 +38,7 @@ class SettingsStore(private val context: Context) {
         val theme = stringPreferencesKey("theme")
         val accent = stringPreferencesKey("accent")
         val textScale = stringPreferencesKey("text_scale")
+        val taskOrder = stringPreferencesKey("task_order")
         val remind = intPreferencesKey("default_remind")
         val morning = booleanPreferencesKey("morning_summary")
         val morningTime = stringPreferencesKey("morning_time")
@@ -45,6 +49,7 @@ class SettingsStore(private val context: Context) {
         theme = p[K.theme]?.let { runCatching { ThemeMode.valueOf(it) }.getOrNull() } ?: ThemeMode.System,
         accent = p[K.accent]?.let { runCatching { AccentColor.valueOf(it) }.getOrNull() } ?: AccentColor.Brass,
         textScale = p[K.textScale]?.let { runCatching { TextScale.valueOf(it) }.getOrNull() } ?: TextScale.Default,
+        taskOrder = TaskGroup.decode(p[K.taskOrder]),
         defaultRemind = p[K.remind].let { if (it == null) 0 else if (it < 0) null else it },
         morningSummary = p[K.morning] ?: true,
         morningTime = p[K.morningTime]?.let { runCatching { LocalTime.parse(it) }.getOrNull() } ?: LocalTime.of(7, 0),
@@ -55,6 +60,7 @@ class SettingsStore(private val context: Context) {
         p[K.theme] = s.theme.name
         p[K.accent] = s.accent.name
         p[K.textScale] = s.textScale.name
+        p[K.taskOrder] = TaskGroup.encode(s.taskOrder)
         p[K.remind] = s.defaultRemind ?: -1
         p[K.morning] = s.morningSummary
         p[K.morningTime] = s.morningTime.toString()

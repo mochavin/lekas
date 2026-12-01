@@ -25,8 +25,9 @@ class ReminderReceiver : BroadcastReceiver() {
                     }
                     ReminderScheduler.ACTION_SNOOZE -> if (id != null) ReminderScheduler.snooze(context, id)
                     ReminderScheduler.ACTION_MORNING -> {
-                        Notifications.showSummary(context, app.repo.openList())
-                        ReminderScheduler.scheduleMorning(context, app.settings.current())
+                        val s = app.settings.current()
+                        Notifications.showSummary(context, app.repo.openList(), s.taskOrder)
+                        ReminderScheduler.scheduleMorning(context, s)
                     }
                 }
             } finally {

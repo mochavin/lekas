@@ -16,6 +16,7 @@ import androidx.core.content.ContextCompat
 import app.lekas.R
 import app.lekas.data.Task
 import app.lekas.domain.Format
+import app.lekas.domain.TaskGroup
 import app.lekas.domain.TaskLists
 import app.lekas.ui.MainActivity
 import java.time.LocalDate
@@ -84,11 +85,11 @@ object Notifications {
     }
 
     @SuppressLint("MissingPermission")
-    fun showSummary(context: Context, open: List<Task>) {
+    fun showSummary(context: Context, open: List<Task>, taskOrder: List<TaskGroup> = TaskGroup.DEFAULT) {
         if (!allowed(context)) return
         val today = LocalDate.now()
         val overdue = open.count { it.date != null && it.date < today }
-        val todays = open.filter { it.date == today }.sortedWith(TaskLists.order)
+        val todays = open.filter { it.date == today }.sortedWith(TaskLists.comparator(taskOrder))
         if (todays.isEmpty() && overdue == 0) return
         val title = buildString {
             append(

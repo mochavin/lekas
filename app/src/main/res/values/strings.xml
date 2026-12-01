@@ -99,6 +99,15 @@
     <string name="accent_mono">Mono</string>
     <string name="language">Language</string>
     <string name="language_system">System default</string>
+    <string name="group_task_order">Task order</string>
+    <string name="task_order_desc">Priority from top to bottom in app and widget</string>
+    <string name="order_timed">Tasks with time</string>
+    <string name="order_untimed">Tasks without time</string>
+    <string name="order_rec_timed">Recurring with time</string>
+    <string name="order_rec_untimed">Recurring without time</string>
+    <string name="cd_move_up">Move up</string>
+    <string name="cd_move_down">Move down</string>
+    <string name="reset_default">Reset to default</string>
     <string name="group_reminders">Reminders</string>
     <string name="default_reminder">Default reminder</string>
     <string name="morning_summary">Morning summary</string>
