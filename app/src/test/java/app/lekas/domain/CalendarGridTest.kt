@@ -60,9 +60,43 @@ class CalendarGridTest {
         val weeks = CalendarGrid.monthWeeks(month, tasks, today, now)
         val cell = weeks.flatten().first { it.date == today }
         assertEquals(
-            listOf(CalendarDot.Overdue, CalendarDot.Regular, CalendarDot.Recurring),
+            listOf(CalendarDot.Overdue, CalendarDot.Regular, CalendarDot.Recurring(completed = 0, total = 2)),
             cell.dots,
         )
+    }
+
+    @Test fun collapsesMultipleRecurringTasksIntoSingleDotWithPartialProgress() {
+        val month = YearMonth.of(2026, 12)
+        val open = listOf(
+            Task(id = 1, title = "Habit 1", date = today, repeat = Repeat.Daily),
+            Task(id = 2, title = "Habit 2", date = today, repeat = Repeat.Daily),
+            Task(id = 3, title = "Habit 3", date = today.plusDays(1), repeat = Repeat.Daily),
+        )
+        val done = listOf(
+            // Habit 3 completed today
+            Task(id = 10, title = "Habit 3", date = today, done = true, fromId = 3),
+            // Regular completed task today (must not affect recurring progress)
+            Task(id = 11, title = "Errand", date = today, done = true, fromId = null),
+            // All recurring tasks completed yesterday
+            Task(id = 12, title = "Habit 1", date = today.minusDays(1), done = true, fromId = 1),
+        )
+
+        val cells = CalendarGrid.monthWeeks(month, open, today, now, done = done).flatten().associateBy { it.date }
+
+        // Today: 2 open recurring + 1 done recurring -> single partial dot (1/3)
+        val todayDots = cells.getValue(today).dots
+        assertEquals(listOf(CalendarDot.Recurring(completed = 1, total = 3)), todayDots)
+        val partialDot = todayDots.single() as CalendarDot.Recurring
+        assertTrue(partialDot.isPartial)
+        assertEquals(1f / 3f, partialDot.progress, 0.0001f)
+
+        // Tomorrow: 3 open recurring + 0 done -> single unstarted recurring dot (0/3)
+        val tomorrowDots = cells.getValue(today.plusDays(1)).dots
+        assertEquals(listOf(CalendarDot.Recurring(completed = 0, total = 3)), tomorrowDots)
+        assertFalse((tomorrowDots.single() as CalendarDot.Recurring).isPartial)
+
+        // Yesterday: 0 open recurring + 1 done -> no dot
+        assertEquals(emptyList<CalendarDot>(), cells.getValue(today.minusDays(1)).dots)
     }
 
     @Test fun recurringOverdueShowsSingleOverdueDotAndProjectsFromToday() {
@@ -83,9 +117,9 @@ class CalendarGridTest {
         assertEquals(emptyList<CalendarDot>(), cells.getValue(LocalDate.of(2026, 12, 9)).dots)
 
         // Today and future occurrences show as Recurring, respecting skipDates and repeatUntil
-        assertEquals(listOf(CalendarDot.Recurring), cells.getValue(LocalDate.of(2026, 12, 10)).dots)
+        assertEquals(listOf(CalendarDot.Recurring(completed = 0, total = 1)), cells.getValue(LocalDate.of(2026, 12, 10)).dots)
         assertEquals(emptyList<CalendarDot>(), cells.getValue(LocalDate.of(2026, 12, 11)).dots)
-        assertEquals(listOf(CalendarDot.Recurring), cells.getValue(LocalDate.of(2026, 12, 12)).dots)
+        assertEquals(listOf(CalendarDot.Recurring(completed = 0, total = 1)), cells.getValue(LocalDate.of(2026, 12, 12)).dots)
         assertEquals(emptyList<CalendarDot>(), cells.getValue(LocalDate.of(2026, 12, 13)).dots)
     }
 

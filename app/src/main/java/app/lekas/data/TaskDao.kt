@@ -18,6 +18,9 @@ interface TaskDao {
     @Query("SELECT * FROM tasks WHERE done = 0")
     suspend fun open(): List<Task>
 
+    @Query("SELECT * FROM tasks WHERE done = 1 ORDER BY doneAt DESC")
+    suspend fun done(): List<Task>
+
     @Query("SELECT * FROM tasks WHERE id = :id")
     suspend fun get(id: Long): Task?
 

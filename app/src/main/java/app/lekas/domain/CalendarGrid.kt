@@ -7,10 +7,22 @@ import java.time.LocalTime
 import java.time.YearMonth
 
 /** Kategori titik indikator di sel kalender, berurutan sesuai prioritas tampilan. */
-enum class CalendarDot {
-    Overdue,
-    Regular,
-    Recurring,
+sealed interface CalendarDot {
+    data object Overdue : CalendarDot
+    data object Regular : CalendarDot
+
+    /**
+     * Satu titik gabungan untuk semua tugas berulang pada tanggal tersebut.
+     * [completed] jumlah kejadian berulang yang selesai, [total] totalnya (selesai + belum selesai).
+     */
+    data class Recurring(val completed: Int = 0, val total: Int = 1) : CalendarDot {
+        init {
+            require(completed >= 0 && total >= 1 && completed <= total)
+        }
+
+        val progress: Float get() = completed.toFloat() / total.toFloat()
+        val isPartial: Boolean get() = completed in 1 until total
+    }
 }
 
 /** Satu sel tanggal di grid kalender bulanan. */
@@ -36,7 +48,9 @@ object CalendarGrid {
     /**
      * Menghasilkan baris-baris minggu (5 atau 6 minggu × 7 hari, mulai Senin) untuk [month].
      * Hanya tanggal dalam [month] yang menampilkan indikator dot (maksimal [maxDots],
-     * diurutkan: Overdue -> Regular -> Recurring).
+     * diurutkan: Overdue -> Regular -> Recurring). Semua tugas berulang non-terlambat
+     * pada satu tanggal diringkas menjadi 1 titik [CalendarDot.Recurring] dengan progres
+     * parsial jika sebagian sudah diselesaikan di [done].
      */
     fun monthWeeks(
         month: YearMonth,
@@ -44,6 +58,7 @@ object CalendarGrid {
         today: LocalDate,
         now: LocalTime,
         maxDots: Int = 3,
+        done: List<Task> = emptyList(),
     ): List<List<CalendarCell>> {
         val firstOfMonth = month.atDay(1)
         val lastOfMonth = month.atEndOfMonth()
@@ -51,15 +66,26 @@ object CalendarGrid {
         val gridEnd = lastOfMonth.plusDays((7 - lastOfMonth.dayOfWeek.value).toLong())
 
         val byDay = occurrencesInRange(open, firstOfMonth, lastOfMonth, today)
+        val doneRecurringByDay = done
+            .asSequence()
+            .filter { it.done && it.fromId != null }
+            .mapNotNull { it.date }
+            .filter { !it.isBefore(firstOfMonth) && !it.isAfter(lastOfMonth) }
+            .groupingBy { it }
+            .eachCount()
+
         val cells = mutableListOf<CalendarCell>()
         var d = gridStart
         while (!d.isAfter(gridEnd)) {
             val inMonth = d.year == month.year && d.month == month.month
             val dots = if (inMonth) {
-                byDay[d].orEmpty()
-                    .map { dotFor(it, today, now) }
-                    .sortedBy { it.ordinal }
-                    .take(maxDots)
+                dotsForDay(
+                    tasks = byDay[d].orEmpty(),
+                    doneRecurring = doneRecurringByDay[d] ?: 0,
+                    today = today,
+                    now = now,
+                    maxDots = maxDots,
+                )
             } else {
                 emptyList()
             }
@@ -79,10 +105,30 @@ object CalendarGrid {
         .orEmpty()
         .sortedWith(TaskLists.comparator(taskOrder))
 
-    private fun dotFor(task: Task, today: LocalDate, now: LocalTime): CalendarDot = when {
-        TaskLists.isOverdue(task, today, now) -> CalendarDot.Overdue
-        task.repeat != null -> CalendarDot.Recurring
-        else -> CalendarDot.Regular
+    private fun dotsForDay(
+        tasks: List<Task>,
+        doneRecurring: Int,
+        today: LocalDate,
+        now: LocalTime,
+        maxDots: Int,
+    ): List<CalendarDot> {
+        var overdueCount = 0
+        var regularCount = 0
+        var openRecurringCount = 0
+        for (task in tasks) {
+            when {
+                TaskLists.isOverdue(task, today, now) -> overdueCount++
+                task.repeat != null -> openRecurringCount++
+                else -> regularCount++
+            }
+        }
+        return buildList {
+            repeat(overdueCount) { add(CalendarDot.Overdue) }
+            repeat(regularCount) { add(CalendarDot.Regular) }
+            if (openRecurringCount > 0) {
+                add(CalendarDot.Recurring(completed = doneRecurring, total = openRecurringCount + doneRecurring))
+            }
+        }.take(maxDots)
     }
 
     private fun occurrencesInRange(

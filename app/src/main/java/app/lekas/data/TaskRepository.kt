@@ -29,6 +29,7 @@ class TaskRepository(
 
     suspend fun get(id: Long): Task? = dao.get(id)
     suspend fun openList(): List<Task> = dao.open()
+    suspend fun doneList(): List<Task> = dao.done()
 
     suspend fun add(task: Task): Task {
         val saved = task.copy(id = dao.insert(task))

@@ -20,6 +20,7 @@ private class FakeTaskDao : TaskDao {
     override fun observeOpen(): Flow<List<Task>> = store.map { m -> m.values.filter { !it.done } }
     override fun observeDone(): Flow<List<Task>> = store.map { m -> m.values.filter { it.done }.sortedByDescending { it.doneAt ?: 0 } }
     override suspend fun open(): List<Task> = store.value.values.filter { !it.done }
+    override suspend fun done(): List<Task> = store.value.values.filter { it.done }.sortedByDescending { it.doneAt ?: 0 }
     override suspend fun get(id: Long): Task? = store.value[id]
     override suspend fun insert(task: Task): Long {
         val id = if (task.id == 0L) nextId++ else task.id

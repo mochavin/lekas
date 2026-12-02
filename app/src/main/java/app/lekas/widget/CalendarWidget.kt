@@ -66,9 +66,11 @@ class CalendarWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val app = context.applicationContext as LekasApp
         val initialOpen = app.repo.openList()
+        val initialDone = app.repo.doneList()
         val initialSettings = app.settings.current()
         provideContent {
             val open by app.repo.open.collectAsState(initialOpen)
+            val done by app.repo.done.collectAsState(initialDone)
             val settings by app.settings.flow.collectAsState(initialSettings)
             val today = LocalDate.now()
             val now = LocalTime.now()
@@ -76,7 +78,7 @@ class CalendarWidget : GlanceAppWidget() {
             val displayedMonth = currentState(MonthKey)
                 ?.let { runCatching { YearMonth.parse(it) }.getOrNull() }
                 ?: currentMonth
-            CalendarWidgetContent(displayedMonth, currentMonth, open, settings, today, now)
+            CalendarWidgetContent(displayedMonth, currentMonth, open, done, settings, today, now)
         }
     }
 
@@ -97,13 +99,14 @@ private fun CalendarWidgetContent(
     month: YearMonth,
     currentMonth: YearMonth,
     open: List<Task>,
+    done: List<Task>,
     settings: Settings,
     today: LocalDate,
     now: LocalTime,
 ) {
     val context = LocalContext.current
     val c = WidgetColors(settings)
-    val weeks = CalendarGrid.monthWeeks(month, open, today, now)
+    val weeks = CalendarGrid.monthWeeks(month, open, today, now, done = done)
     val isCurrentMonth = month == currentMonth
 
     Column(GlanceModifier.fillMaxSize().cornerRadius(24.dp).background(c.surface)) {
@@ -267,18 +270,54 @@ private fun CalendarDayCell(
         ) {
             cell.dots.forEachIndexed { idx, dot ->
                 if (idx > 0) Spacer(GlanceModifier.width(2.dp))
-                val dotColor = when (dot) {
-                    CalendarDot.Overdue -> c.over
-                    CalendarDot.Regular -> c.accent
-                    CalendarDot.Recurring -> c.muted
-                }
+                CalendarDotIcon(dot = dot, c = c)
+            }
+        }
+    }
+}
+
+@Composable
+private fun CalendarDotIcon(dot: CalendarDot, c: WidgetColors) {
+    when (dot) {
+        CalendarDot.Overdue -> Image(
+            ImageProvider(R.drawable.ic_dot),
+            contentDescription = null,
+            colorFilter = ColorFilter.tint(c.over),
+            modifier = GlanceModifier.size(5.dp),
+        )
+        CalendarDot.Regular -> Image(
+            ImageProvider(R.drawable.ic_dot),
+            contentDescription = null,
+            colorFilter = ColorFilter.tint(c.accent),
+            modifier = GlanceModifier.size(5.dp),
+        )
+        is CalendarDot.Recurring -> if (dot.isPartial) {
+            val sliceRes = when {
+                dot.progress < 0.375f -> R.drawable.ic_dot_quarter
+                dot.progress < 0.625f -> R.drawable.ic_dot_half
+                else -> R.drawable.ic_dot_three_quarters
+            }
+            Box(GlanceModifier.size(5.dp), contentAlignment = Alignment.Center) {
                 Image(
                     ImageProvider(R.drawable.ic_dot),
                     contentDescription = null,
-                    colorFilter = ColorFilter.tint(dotColor),
-                    modifier = GlanceModifier.size(4.5.dp),
+                    colorFilter = ColorFilter.tint(c.faint),
+                    modifier = GlanceModifier.size(5.dp),
+                )
+                Image(
+                    ImageProvider(sliceRes),
+                    contentDescription = null,
+                    colorFilter = ColorFilter.tint(c.accent),
+                    modifier = GlanceModifier.size(5.dp),
                 )
             }
+        } else {
+            Image(
+                ImageProvider(R.drawable.ic_dot),
+                contentDescription = null,
+                colorFilter = ColorFilter.tint(c.muted),
+                modifier = GlanceModifier.size(5.dp),
+            )
         }
     }
 }
