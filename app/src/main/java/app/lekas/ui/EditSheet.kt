@@ -53,6 +53,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -162,6 +165,17 @@ fun EditSheet(
                     cursorBrush = SolidColor(c.accent),
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                     modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 2.dp),
+                    decorationBox = { inner ->
+                        Box {
+                            if (title.isEmpty()) Text(
+                                stringResource(R.string.field_title),
+                                fontSize = 19.sp,
+                                fontWeight = FontWeight.Medium,
+                                color = c.muted,
+                            )
+                            inner()
+                        }
+                    },
                 )
                 Row(
                     Modifier.fillMaxWidth().padding(top = 2.dp, bottom = 10.dp),
@@ -415,11 +429,16 @@ private fun WeekdayPickerRow(selected: Set<DayOfWeek>, onChange: (Set<DayOfWeek>
             DayOfWeek.entries.forEach { d ->
                 val on = d in selected
                 val label = d.getDisplayName(JavaTextStyle.NARROW, Strings.locale)
+                val fullName = d.getDisplayName(JavaTextStyle.FULL, Strings.locale)
                 Box(
                     Modifier.size(34.dp)
                         .clip(CircleShape)
                         .background(if (on) c.accent else Color.Transparent)
                         .then(if (!on) Modifier.border(1.dp, c.line, CircleShape) else Modifier)
+                        .semantics(mergeDescendants = true) {
+                            contentDescription = fullName
+                            this.selected = on
+                        }
                         .clickable {
                             val next = if (on) selected - d else selected + d
                             if (next.isNotEmpty()) onChange(next)

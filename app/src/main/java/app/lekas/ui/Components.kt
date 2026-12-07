@@ -78,6 +78,10 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -170,8 +174,14 @@ fun CheckCircle(checked: Boolean, onClick: () -> Unit, modifier: Modifier = Modi
             pop.animateTo(1f, spring(dampingRatio = 0.45f, stiffness = Spring.StiffnessMedium))
         }
     }
+    val cd = stringResource(if (checked) R.string.cd_reopen else R.string.cd_mark_done)
     Box(
-        modifier.size(40.dp).clip(CircleShape).clickable(onClick = onClick),
+        modifier.size(40.dp).clip(CircleShape)
+            .semantics(mergeDescendants = true) {
+                contentDescription = cd
+                role = Role.Checkbox
+            }
+            .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Box(
