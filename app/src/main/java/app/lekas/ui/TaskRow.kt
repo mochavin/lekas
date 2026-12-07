@@ -71,12 +71,17 @@ fun TaskRow(
         if (checking) { delay(380); check() }
     }
     val done = task.done || checking
+    var expanded by remember(task.id, task.done) { mutableStateOf(false) }
+    val canExpandDone = task.done && task.description.isNotBlank()
     val haptic = LocalHapticFeedback.current
     val titleColor by animateColorAsState(if (done) c.muted else c.ink, tween(200), label = "title")
 
     val content: @Composable () -> Unit = {
         Row(
-            Modifier.fillMaxWidth().background(background).clickable(enabled = !task.done, onClick = onClick)
+            Modifier.fillMaxWidth().background(background)
+                .clickable(enabled = !task.done || canExpandDone) {
+                    if (task.done) expanded = !expanded else onClick()
+                }
                 .padding(start = 10.dp, end = 18.dp),
             verticalAlignment = Alignment.Top,
         ) {
@@ -90,14 +95,16 @@ fun TaskRow(
                     color = titleColor,
                     textDecoration = if (done) TextDecoration.LineThrough else null,
                 )
-                val desc = remember(task.description) { Format.descriptionPreview(task.description) }
+                val desc = remember(task.description, task.done, expanded) {
+                    if (task.done && expanded) task.description.trim() else Format.descriptionPreview(task.description)
+                }
                 if (desc.isNotEmpty()) {
                     Text(
                         desc,
                         fontSize = 12.5.sp,
                         lineHeight = 17.sp,
                         color = c.muted,
-                        maxLines = 1,
+                        maxLines = if (task.done && expanded) Int.MAX_VALUE else 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.padding(top = 2.dp),
                     )
