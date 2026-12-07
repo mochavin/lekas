@@ -178,7 +178,7 @@ fun QuickAddContent(defaultDate: LocalDate?, defaultRemind: Int?, onAdd: (Task) 
     val parsed = remember(value.text, ignored) { QuickParser.parse(value.text, LocalDateTime.now(), ignored) }
     val currentRanges by rememberUpdatedState(parsed.ranges)
     fun dismissRange(r: IntRange) {
-        if (r !in ignored) ignored = ignored + r
+        if (r !in ignored) ignored = ignored + listOf(r)
     }
     val today = LocalDate.now()
     val date = if (manualDate.first) manualDate.second else parsed.date ?: defaultDate
