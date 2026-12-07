@@ -186,9 +186,12 @@ fun SettingsSheet(
                 Text(stringResource(R.string.clear_history), color = if (hasHistory) c.over else c.muted)
             }
 
-            Group(stringResource(R.string.group_other))
-            FieldRow(null, stringResource(R.string.time_format), stringResource(R.string.time_24h), enabled = false) {}
-            FieldRow(null, stringResource(R.string.week_start), Format.dayName(java.time.DayOfWeek.MONDAY), enabled = false) {}
+            HorizontalDivider(color = c.line, modifier = Modifier.padding(top = 18.dp, bottom = 12.dp))
+            Text(
+                "${stringResource(R.string.time_format)}: ${stringResource(R.string.time_24h)} · ${stringResource(R.string.week_start)}: ${Format.dayName(java.time.DayOfWeek.MONDAY)}",
+                fontSize = 11.5.sp,
+                color = c.muted,
+            )
         }
     }
 
