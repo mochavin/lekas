@@ -14,6 +14,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -67,6 +68,7 @@ import java.time.LocalTime
 @Composable
 fun SettingsSheet(
     settings: Settings,
+    hasHistory: Boolean,
     onChange: ((Settings) -> Settings) -> Unit,
     onClearHistory: () -> Unit,
     onDismiss: () -> Unit,
@@ -85,12 +87,14 @@ fun SettingsSheet(
             Group(stringResource(R.string.group_appearance))
             Text(stringResource(R.string.theme), fontSize = 14.sp, color = c.ink, modifier = Modifier.padding(top = 10.dp, bottom = 8.dp))
             Row(
-                Modifier.clip(RoundedCornerShape(50)).border(1.dp, c.line, RoundedCornerShape(50)).padding(3.dp),
+                Modifier.horizontalScroll(rememberScrollState())
+                    .clip(RoundedCornerShape(50)).border(1.dp, c.line, RoundedCornerShape(50)).padding(3.dp),
             ) {
                 ThemeMode.entries.forEach { m ->
                     val on = settings.theme == m
                     Text(
-                        stringResource(m.label), fontSize = 13.sp, color = if (on) c.ink else c.muted,
+                        stringResource(m.label), fontSize = 13.sp, maxLines = 1, softWrap = false,
+                        color = if (on) c.ink else c.muted,
                         fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
                         modifier = Modifier.clip(RoundedCornerShape(50))
                             .background(if (on) c.line else c.sheet)
@@ -102,12 +106,14 @@ fun SettingsSheet(
 
             Text(stringResource(R.string.text_size), fontSize = 14.sp, color = c.ink, modifier = Modifier.padding(top = 18.dp, bottom = 8.dp))
             Row(
-                Modifier.clip(RoundedCornerShape(50)).border(1.dp, c.line, RoundedCornerShape(50)).padding(3.dp),
+                Modifier.horizontalScroll(rememberScrollState())
+                    .clip(RoundedCornerShape(50)).border(1.dp, c.line, RoundedCornerShape(50)).padding(3.dp),
             ) {
                 TextScale.entries.forEach { t ->
                     val on = settings.textScale == t
                     Text(
-                        stringResource(t.label), fontSize = 13.sp, color = if (on) c.ink else c.muted,
+                        stringResource(t.label), fontSize = 13.sp, maxLines = 1, softWrap = false,
+                        color = if (on) c.ink else c.muted,
                         fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
                         modifier = Modifier.clip(RoundedCornerShape(50))
                             .background(if (on) c.line else c.sheet)
@@ -172,8 +178,12 @@ fun SettingsSheet(
             ChoiceRow(null, stringResource(R.string.keep_history), settings.keepDays, Format.KEEP_OPTIONS, { Format.keepLabel(it) }) { v ->
                 onChange { it.copy(keepDays = v) }
             }
-            TextButton(onClick = { confirmClear = true }, modifier = Modifier.padding(top = 6.dp)) {
-                Text(stringResource(R.string.clear_history), color = c.over)
+            TextButton(
+                onClick = { confirmClear = true },
+                enabled = hasHistory,
+                modifier = Modifier.padding(top = 6.dp),
+            ) {
+                Text(stringResource(R.string.clear_history), color = if (hasHistory) c.over else c.muted)
             }
 
             Group(stringResource(R.string.group_other))

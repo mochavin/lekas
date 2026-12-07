@@ -257,6 +257,7 @@ fun LekasScreen(vm: MainViewModel, quickAddRequest: MutableState<Boolean>, openT
 
     if (showSettings) SettingsSheet(
         settings = settings,
+        hasHistory = done.isNotEmpty(),
         onChange = vm::updateSettings,
         onClearHistory = vm::clearHistory,
         onDismiss = { showSettings = false },
