@@ -8,6 +8,7 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -117,8 +118,13 @@ fun LekasScreen(vm: MainViewModel, quickAddRequest: MutableState<Boolean>, openT
         vm.messages.collect { u ->
             scope.launch {
                 snackbar.currentSnackbarData?.dismiss()
-                val r = snackbar.showSnackbar(u.message, actionLabel = undoLabel, duration = SnackbarDuration.Short)
-                if (r == SnackbarResult.ActionPerformed) vm.undo(u)
+                val hasUndo = u.restore.isNotEmpty() || u.removeIds.isNotEmpty()
+                val r = snackbar.showSnackbar(
+                    u.message,
+                    actionLabel = if (hasUndo) undoLabel else null,
+                    duration = if (hasUndo) SnackbarDuration.Long else SnackbarDuration.Short,
+                )
+                if (r == SnackbarResult.ActionPerformed && hasUndo) vm.undo(u)
             }
         }
     }
@@ -198,9 +204,10 @@ fun LekasScreen(vm: MainViewModel, quickAddRequest: MutableState<Boolean>, openT
             BottomNav(view) { view = it }
         }
 
+        val fabLift by animateDpAsState(if (snackbar.currentSnackbarData != null) 66.dp else 0.dp, tween(200), label = "fabLift")
         AnimatedVisibility(
             visible = view != ListView.Done,
-            modifier = Modifier.align(Alignment.BottomEnd).navigationBarsPadding().padding(end = 18.dp, bottom = 78.dp),
+            modifier = Modifier.align(Alignment.BottomEnd).navigationBarsPadding().padding(end = 18.dp, bottom = 78.dp + fabLift),
             enter = scaleIn(spring(dampingRatio = 0.7f, stiffness = Spring.StiffnessMediumLow)) + fadeIn(),
             exit = scaleOut(tween(140)) + fadeOut(tween(140)),
         ) {
