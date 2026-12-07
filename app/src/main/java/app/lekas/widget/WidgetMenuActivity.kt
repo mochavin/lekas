@@ -61,6 +61,7 @@ import androidx.lifecycle.lifecycleScope
 import app.lekas.LekasApp
 import app.lekas.data.Settings
 import app.lekas.domain.ListView
+import app.lekas.ui.SyncSystemBars
 import app.lekas.ui.theme.Lekas
 import app.lekas.ui.theme.LekasTheme
 import kotlinx.coroutines.delay
@@ -78,6 +79,7 @@ class WidgetMenuActivity : ComponentActivity() {
         setContent {
             val settings by app.settings.flow.collectAsStateWithLifecycle(Settings())
             LekasTheme(settings.theme, settings.accent, settings.textScale) {
+                SyncSystemBars()
                 WidgetMenu(anchor, current, onPick = { pick(widgetId, it) }, onDismiss = { finish() })
             }
         }

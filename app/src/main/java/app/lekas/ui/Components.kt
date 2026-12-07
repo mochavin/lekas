@@ -1,6 +1,9 @@
 package app.lekas.ui
 
 import android.view.WindowManager
+import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
+import androidx.activity.enableEdgeToEdge
 import java.time.temporal.TemporalAdjusters
 import java.time.ZoneOffset
 import java.time.LocalDate
@@ -57,6 +60,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
@@ -120,6 +124,17 @@ fun DialogDimEffect() {
             w.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
             w.setDimAmount(dim)
         }
+    }
+}
+
+/** Menyelaraskan warna ikon status bar & navigation bar dengan tema Lekas yang aktif. */
+@Composable
+fun ComponentActivity.SyncSystemBars() {
+    val dark = Lekas.colors.isDark
+    DisposableEffect(dark) {
+        val style = SystemBarStyle.auto(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT) { dark }
+        enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
+        onDispose {}
     }
 }
 

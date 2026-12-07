@@ -41,6 +41,7 @@ class EditTaskActivity : ComponentActivity() {
                 if (t == null || t.done) finish() else task = t
             }
             LekasTheme(settings.theme, settings.accent, settings.textScale) {
+                SyncSystemBars()
                 task?.let { t ->
                     EditSheet(
                         task = t,

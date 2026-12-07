@@ -64,6 +64,7 @@ import app.lekas.ui.EditTaskActivity
 import app.lekas.ui.QuickAddActivity
 import app.lekas.ui.SheetCornerRadius
 import app.lekas.ui.SheetShape
+import app.lekas.ui.SyncSystemBars
 import app.lekas.ui.TaskRow
 import app.lekas.ui.topSheetBorder
 import app.lekas.ui.theme.Lekas
@@ -91,6 +92,7 @@ class CalendarDayActivity : ComponentActivity() {
                 CalendarGrid.tasksForDate(date, open, today, settings.taskOrder)
             }
             LekasTheme(settings.theme, settings.accent, settings.textScale) {
+                SyncSystemBars()
                 CalendarDaySheet(
                     date = date,
                     today = today,

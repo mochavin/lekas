@@ -25,6 +25,7 @@ class QuickAddActivity : ComponentActivity() {
         setContent {
             val settings by app.settings.flow.collectAsStateWithLifecycle(Settings())
             LekasTheme(settings.theme, settings.accent, settings.textScale) {
+                SyncSystemBars()
                 QuickAddSheet(
                     defaultDate = initialDate,
                     defaultRemind = settings.defaultRemind,
