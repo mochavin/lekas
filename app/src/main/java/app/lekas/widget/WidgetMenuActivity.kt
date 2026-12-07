@@ -18,6 +18,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
@@ -47,6 +48,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
@@ -111,11 +113,15 @@ private fun WidgetMenu(anchor: Rect?, current: String?, onPick: (ListView) -> Un
     BackHandler { close(onDismiss) }
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        Box(
-            Modifier.fillMaxSize().clickable(
-                interactionSource = remember { MutableInteractionSource() }, indication = null,
-            ) { close(onDismiss) }
-        )
+        AnimatedVisibility(visibleState = visible, enter = fadeIn(tween(140)), exit = fadeOut(tween(110))) {
+            Box(
+                Modifier.fillMaxSize()
+                    .background(Color.Black.copy(alpha = if (c.isDark) 0.45f else 0.20f))
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() }, indication = null,
+                    ) { close(onDismiss) }
+            )
+        }
         val menuWidth = 220.dp
         val x = with(density) { (anchor?.left ?: 0).toDp() }.coerceIn(12.dp, (maxWidth - menuWidth - 12.dp).coerceAtLeast(12.dp))
         val y = anchor?.let { with(density) { it.bottom.toDp() } + 4.dp } ?: 120.dp
@@ -127,7 +133,7 @@ private fun WidgetMenu(anchor: Rect?, current: String?, onPick: (ListView) -> Un
         ) {
             Column(
                 Modifier.width(menuWidth).shadow(18.dp, RoundedCornerShape(16.dp)).clip(RoundedCornerShape(16.dp))
-                    .background(c.sheet).padding(vertical = 6.dp)
+                    .background(c.sheet).border(1.dp, c.sheetBorder, RoundedCornerShape(16.dp)).padding(vertical = 6.dp)
             ) {
                 WIDGET_VIEWS.forEach { v ->
                     val selected = v.name == current

@@ -45,11 +45,9 @@ import androidx.compose.material.icons.outlined.TaskAlt
 import androidx.compose.material.icons.outlined.Today
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
@@ -333,7 +331,7 @@ private fun RescheduleSheet(today: LocalDate, onPick: (LocalDate) -> Unit, onDis
     val state = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val scope = rememberCoroutineScope()
     val pick = { d: LocalDate -> scope.launch { state.hide() }.invokeOnCompletion { onPick(d) } }
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = state, containerColor = c.sheet, dragHandle = { BottomSheetDefaults.DragHandle(color = c.line) }) {
+    LekasModalSheet(onDismissRequest = onDismiss, sheetState = state) {
         Column(Modifier.navigationBarsPadding().padding(horizontal = 22.dp).padding(bottom = 16.dp)) {
             Text(stringResource(R.string.resched_title), style = SerifTitle.copy(fontSize = 26.sp), color = c.ink)
             Text(stringResource(R.string.resched_body), fontSize = 12.5.sp, color = c.muted, modifier = Modifier.padding(top = 4.dp, bottom = 6.dp))

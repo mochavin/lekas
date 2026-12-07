@@ -30,12 +30,12 @@ import androidx.compose.material.icons.outlined.NotificationsNone
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.rounded.Repeat
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.BottomSheetDefaults
+import androidx.compose.material3.AlertDialogDefaults
 import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDefaults
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimePicker
@@ -132,7 +132,7 @@ fun EditSheet(
         isRecurringOriginal && !(isPrimaryOccurrence && updated.repeat == null)
 
     if (!sheetDismissedForPrompt) {
-        ModalBottomSheet(
+        LekasModalSheet(
             // Ditutup dengan geser/ketuk luar: simpan otomatis kalau ada perubahan.
             onDismissRequest = {
                 val updated = build()
@@ -146,8 +146,6 @@ fun EditSheet(
                 }
             },
             sheetState = sheetState,
-            containerColor = c.sheet,
-            dragHandle = { BottomSheetDefaults.DragHandle(color = c.line) },
         ) {
             Column(
                 Modifier.fillMaxWidth()
@@ -294,6 +292,8 @@ fun EditSheet(
         )
         DatePickerDialog(
             onDismissRequest = { pickDate = false },
+            modifier = Modifier.border(1.dp, c.sheetBorder, DatePickerDefaults.shape),
+            colors = DatePickerDefaults.colors(containerColor = c.sheet),
             confirmButton = {
                 TextButton(onClick = {
                     state.selectedDateMillis?.let { date = Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate() }
@@ -301,7 +301,10 @@ fun EditSheet(
                 }) { Text(stringResource(R.string.ok), color = c.accent) }
             },
             dismissButton = { TextButton(onClick = { pickDate = false }) { Text(stringResource(R.string.cancel), color = c.ink2) } },
-        ) { DatePicker(state) }
+        ) {
+            DialogDimEffect()
+            DatePicker(state)
+        }
     }
 
     if (pickUntil) {
@@ -310,6 +313,8 @@ fun EditSheet(
         )
         DatePickerDialog(
             onDismissRequest = { pickUntil = false },
+            modifier = Modifier.border(1.dp, c.sheetBorder, DatePickerDefaults.shape),
+            colors = DatePickerDefaults.colors(containerColor = c.sheet),
             confirmButton = {
                 TextButton(onClick = {
                     state.selectedDateMillis?.let { repeatUntil = Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate() }
@@ -326,7 +331,10 @@ fun EditSheet(
                     TextButton(onClick = { pickUntil = false }) { Text(stringResource(R.string.cancel), color = c.ink2) }
                 }
             },
-        ) { DatePicker(state) }
+        ) {
+            DialogDimEffect()
+            DatePicker(state)
+        }
     }
 
     if (pickDayOfMonth) {
@@ -346,6 +354,7 @@ fun EditSheet(
         val state = rememberTimePickerState(initialHour = initial.hour, initialMinute = initial.minute, is24Hour = true)
         AlertDialog(
             onDismissRequest = { pickTime = false },
+            modifier = Modifier.border(1.dp, c.sheetBorder, AlertDialogDefaults.shape),
             containerColor = c.sheet,
             confirmButton = {
                 TextButton(onClick = {
@@ -361,7 +370,10 @@ fun EditSheet(
                     TextButton(onClick = { pickTime = false }) { Text(stringResource(R.string.cancel), color = c.ink2) }
                 }
             },
-            text = { TimePicker(state) },
+            text = {
+                DialogDimEffect()
+                TimePicker(state)
+            },
         )
     }
 
@@ -432,8 +444,12 @@ private fun DayOfMonthDialog(selected: Int, onPick: (Int) -> Unit, onDismiss: ()
     val c = Lekas.colors
     AlertDialog(
         onDismissRequest = onDismiss,
+        modifier = Modifier.border(1.dp, c.sheetBorder, AlertDialogDefaults.shape),
         containerColor = c.sheet,
-        title = { Text(stringResource(R.string.repeat_pick_day_title), fontSize = 18.sp, fontWeight = FontWeight.SemiBold, color = c.ink) },
+        title = {
+            DialogDimEffect()
+            Text(stringResource(R.string.repeat_pick_day_title), fontSize = 18.sp, fontWeight = FontWeight.SemiBold, color = c.ink)
+        },
         text = {
             Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 (1..31).chunked(7).forEach { week ->

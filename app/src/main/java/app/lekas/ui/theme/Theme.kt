@@ -32,6 +32,8 @@ data class LekasColors(
     val bg: Color,
     val surface: Color,
     val sheet: Color,
+    val sheetBorder: Color,
+    val scrim: Color,
     val ink: Color,
     val ink2: Color,
     val muted: Color,
@@ -47,12 +49,14 @@ data class LekasColors(
 
 fun lekasColors(dark: Boolean, accent: AccentColor): LekasColors =
     if (dark) LekasColors(
-        bg = Color(0xFF111110), surface = Color(0xFF191918), sheet = Color(0xFF1E1E1D),
+        bg = Color(0xFF111110), surface = Color(0xFF191918), sheet = Color(0xFF222220),
+        sheetBorder = Color(0xFF3A3835), scrim = Color.Black.copy(alpha = 0.72f),
         ink = Color(0xFFEDEBE6), ink2 = Color(0xFFB5B3AC), muted = Color(0xFF7D7B75),
         line = Color(0xFF262523), accent = accent.dark, over = Color(0xFFE07A6C),
         fab = Color(0xFFEDEBE6), fabInk = Color(0xFF191918), isDark = true,
     ) else LekasColors(
         bg = Color(0xFFFAFAF7), surface = Color(0xFFFFFFFF), sheet = Color(0xFFFFFFFF),
+        sheetBorder = Color(0xFFDFDCD4), scrim = Color.Black.copy(alpha = 0.45f),
         ink = Color(0xFF1B1B1A), ink2 = Color(0xFF55554F), muted = Color(0xFF9A9993),
         line = Color(0xFFECEAE4), accent = accent.light, over = Color(0xFFB04A3E),
         fab = Color(0xFF1B1B1A), fabInk = Color(0xFFF4EFE6), isDark = false,

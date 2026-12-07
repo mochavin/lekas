@@ -48,7 +48,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -63,7 +62,10 @@ import app.lekas.domain.Format
 import app.lekas.reminders.Notifications
 import app.lekas.ui.EditTaskActivity
 import app.lekas.ui.QuickAddActivity
+import app.lekas.ui.SheetCornerRadius
+import app.lekas.ui.SheetShape
 import app.lekas.ui.TaskRow
+import app.lekas.ui.topSheetBorder
 import app.lekas.ui.theme.Lekas
 import app.lekas.ui.theme.LekasTheme
 import kotlinx.coroutines.launch
@@ -152,7 +154,7 @@ private fun CalendarDaySheet(
         AnimatedVisibility(visible, enter = fadeIn(tween(200)), exit = fadeOut(tween(180))) {
             Box(
                 Modifier.fillMaxSize()
-                    .background(Color.Black.copy(alpha = if (c.isDark) 0.5f else 0.28f))
+                    .background(c.scrim)
                     .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { close() }
             )
         }
@@ -165,9 +167,10 @@ private fun CalendarDaySheet(
         ) {
             Column(
                 Modifier.fillMaxWidth()
-                    .shadow(16.dp, RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp))
-                    .clip(RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp))
+                    .shadow(16.dp, SheetShape)
+                    .clip(SheetShape)
                     .background(c.sheet)
+                    .topSheetBorder(c.sheetBorder, SheetCornerRadius)
                     .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}
                     .padding(top = 10.dp, bottom = 14.dp)
             ) {
@@ -175,7 +178,7 @@ private fun CalendarDaySheet(
                     Modifier.align(Alignment.CenterHorizontally)
                         .size(width = 36.dp, height = 4.dp)
                         .clip(RoundedCornerShape(2.dp))
-                        .background(c.line)
+                        .background(c.sheetBorder)
                 )
                 Row(
                     Modifier.fillMaxWidth().padding(start = 20.dp, end = 14.dp, top = 14.dp, bottom = 12.dp),

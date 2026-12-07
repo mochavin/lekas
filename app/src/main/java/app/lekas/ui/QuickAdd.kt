@@ -108,7 +108,7 @@ fun QuickAddSheet(defaultDate: LocalDate?, defaultRemind: Int?, onAdd: (Task) ->
     Box(Modifier.fillMaxSize()) {
         AnimatedVisibility(visible, enter = fadeIn(tween(200)), exit = fadeOut(tween(180))) {
             Box(
-                Modifier.fillMaxSize().background(Color.Black.copy(alpha = if (c.isDark) 0.5f else 0.28f))
+                Modifier.fillMaxSize().background(c.scrim)
                     .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { close() }
             )
         }
@@ -121,13 +121,14 @@ fun QuickAddSheet(defaultDate: LocalDate?, defaultRemind: Int?, onAdd: (Task) ->
         ) {
             Column(
                 Modifier.fillMaxWidth()
-                    .shadow(16.dp, RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp))
-                    .clip(RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp))
+                    .shadow(16.dp, SheetShape)
+                    .clip(SheetShape)
                     .background(c.sheet)
+                    .topSheetBorder(c.sheetBorder, SheetCornerRadius)
                     .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}
                     .padding(top = 10.dp)
             ) {
-                Box(Modifier.align(Alignment.CenterHorizontally).size(width = 36.dp, height = 4.dp).clip(RoundedCornerShape(2.dp)).background(c.line))
+                Box(Modifier.align(Alignment.CenterHorizontally).size(width = 36.dp, height = 4.dp).clip(RoundedCornerShape(2.dp)).background(c.sheetBorder))
                 QuickAddContent(defaultDate, defaultRemind) { task ->
                     onAdd(task)
                     close()

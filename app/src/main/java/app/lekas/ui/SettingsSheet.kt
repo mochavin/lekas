@@ -33,17 +33,15 @@ import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.BottomSheetDefaults
+import androidx.compose.material3.AlertDialogDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimePicker
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -77,12 +75,7 @@ fun SettingsSheet(
     var confirmClear by remember { mutableStateOf(false) }
     var pickMorning by remember { mutableStateOf(false) }
 
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = c.sheet,
-        dragHandle = { BottomSheetDefaults.DragHandle(color = c.line) },
-    ) {
+    LekasModalSheet(onDismissRequest = onDismiss) {
         Column(
             Modifier.fillMaxWidth().navigationBarsPadding().verticalScroll(rememberScrollState())
                 .padding(horizontal = 22.dp).padding(bottom = 20.dp)
@@ -191,8 +184,12 @@ fun SettingsSheet(
 
     if (confirmClear) AlertDialog(
         onDismissRequest = { confirmClear = false },
+        modifier = Modifier.border(1.dp, c.sheetBorder, AlertDialogDefaults.shape),
         containerColor = c.sheet,
-        title = { Text(stringResource(R.string.clear_history_title), color = c.ink) },
+        title = {
+            DialogDimEffect()
+            Text(stringResource(R.string.clear_history_title), color = c.ink)
+        },
         text = { Text(stringResource(R.string.clear_history_body), color = c.ink2) },
         confirmButton = { TextButton(onClick = { onClearHistory(); confirmClear = false }) { Text(stringResource(R.string.delete), color = c.over) } },
         dismissButton = { TextButton(onClick = { confirmClear = false }) { Text(stringResource(R.string.cancel), color = c.ink2) } },
@@ -202,6 +199,7 @@ fun SettingsSheet(
         val state = rememberTimePickerState(settings.morningTime.hour, settings.morningTime.minute, is24Hour = true)
         AlertDialog(
             onDismissRequest = { pickMorning = false },
+            modifier = Modifier.border(1.dp, c.sheetBorder, AlertDialogDefaults.shape),
             containerColor = c.sheet,
             confirmButton = {
                 TextButton(onClick = {
@@ -211,7 +209,10 @@ fun SettingsSheet(
                 }) { Text(stringResource(R.string.ok), color = c.accent) }
             },
             dismissButton = { TextButton(onClick = { pickMorning = false }) { Text(stringResource(R.string.cancel), color = c.ink2) } },
-            text = { TimePicker(state) },
+            text = {
+                DialogDimEffect()
+                TimePicker(state)
+            },
         )
     }
 }

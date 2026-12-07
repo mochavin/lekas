@@ -1,5 +1,6 @@
 package app.lekas.ui
 
+import android.view.WindowManager
 import java.time.temporal.TemporalAdjusters
 import java.time.ZoneOffset
 import java.time.LocalDate
@@ -10,7 +11,13 @@ import app.lekas.domain.Format
 import app.lekas.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.AlertDialogDefaults
+import androidx.compose.material3.BottomSheetDefaults
+import androidx.compose.material3.DatePickerDefaults
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.SheetState
 import androidx.compose.material3.rememberDatePickerState
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.DatePicker
@@ -28,12 +35,14 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -49,6 +58,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -56,13 +66,82 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.DialogWindowProvider
 import app.lekas.ui.theme.Lekas
+
+val SheetCornerRadius = 24.dp
+val SheetShape = RoundedCornerShape(topStart = SheetCornerRadius, topEnd = SheetCornerRadius)
+
+/** Garis tepi halus di sisi atas dan sudut membulat bottom sheet agar batas modal selalu jelas. */
+fun Modifier.topSheetBorder(color: Color, radius: Dp = SheetCornerRadius, width: Dp = 1.dp): Modifier =
+    drawWithContent {
+        drawContent()
+        val stroke = width.toPx()
+        if (size.width <= stroke || size.height <= stroke) return@drawWithContent
+        val half = stroke / 2f
+        val r = radius.toPx().coerceIn(half, minOf(size.width / 2f, size.height))
+        val path = Path().apply {
+            arcTo(
+                rect = Rect(half, half, r * 2f - half, r * 2f - half),
+                startAngleDegrees = 180f,
+                sweepAngleDegrees = 90f,
+                forceMoveTo = false,
+            )
+            lineTo(size.width - r, half)
+            arcTo(
+                rect = Rect(size.width - r * 2f + half, half, size.width - half, r * 2f - half),
+                startAngleDegrees = 270f,
+                sweepAngleDegrees = 90f,
+                forceMoveTo = false,
+            )
+        }
+        drawPath(path, color = color, style = Stroke(width = stroke))
+    }
+
+/** Memastikan jendela dialog selalu meredupkan latar belakang, termasuk dari activity transparan widget. */
+@Composable
+fun DialogDimEffect() {
+    val dim = if (Lekas.colors.isDark) 0.72f else 0.45f
+    val view = LocalView.current
+    SideEffect {
+        (view.parent as? DialogWindowProvider)?.window?.let { w ->
+            w.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
+            w.setDimAmount(dim)
+        }
+    }
+}
+
+/** ModalBottomSheet standar Lekas dengan backdrop (scrim) dan garis tepi yang jelas di mode terang maupun gelap. */
+@Composable
+fun LekasModalSheet(
+    onDismissRequest: () -> Unit,
+    sheetState: SheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val c = Lekas.colors
+    ModalBottomSheet(
+        onDismissRequest = onDismissRequest,
+        modifier = Modifier.topSheetBorder(c.sheetBorder, SheetCornerRadius),
+        sheetState = sheetState,
+        shape = SheetShape,
+        containerColor = c.sheet,
+        scrimColor = c.scrim,
+        dragHandle = { BottomSheetDefaults.DragHandle(color = c.sheetBorder) },
+        content = content,
+    )
+}
 
 @Composable
 fun CheckCircle(checked: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
@@ -174,13 +253,20 @@ fun <T> ChoiceRow(
     enabled: Boolean = true,
     onPick: (T) -> Unit,
 ) {
+    val c = Lekas.colors
     var open by remember { mutableStateOf(false) }
     Box {
         FieldRow(icon, label, labelOf(value), enabled) { open = true }
-        DropdownMenu(open, onDismissRequest = { open = false }, modifier = Modifier.background(Lekas.colors.sheet)) {
+        DropdownMenu(
+            expanded = open,
+            onDismissRequest = { open = false },
+            containerColor = c.sheet,
+            shadowElevation = 8.dp,
+            border = BorderStroke(1.dp, c.sheetBorder),
+        ) {
             options.forEach { o ->
                 DropdownMenuItem(
-                    text = { Text(labelOf(o), color = if (o == value) Lekas.colors.accent else Lekas.colors.ink) },
+                    text = { Text(labelOf(o), color = if (o == value) c.accent else c.ink) },
                     onClick = { open = false; onPick(o) },
                 )
             }
@@ -210,7 +296,13 @@ fun DateMenu(
 ) {
     val c = Lekas.colors
     val nextMonday = today.with(TemporalAdjusters.next(DayOfWeek.MONDAY))
-    DropdownMenu(expanded, onDismissRequest = onDismiss, modifier = Modifier.background(c.sheet)) {
+    DropdownMenu(
+        expanded = expanded,
+        onDismissRequest = onDismiss,
+        containerColor = c.sheet,
+        shadowElevation = 8.dp,
+        border = BorderStroke(1.dp, c.sheetBorder),
+    ) {
         DateMenuItem(Icons.Outlined.Today, stringResource(R.string.rel_today), Format.dayName(today.dayOfWeek)) { onPick(today) }
         DateMenuItem(Icons.Outlined.WbSunny, stringResource(R.string.rel_tomorrow), Format.dayName(today.plusDays(1).dayOfWeek)) { onPick(today.plusDays(1)) }
         DateMenuItem(Icons.Outlined.DateRange, stringResource(R.string.next_week), Format.shortDate(nextMonday, today)) { onPick(nextMonday) }
@@ -242,6 +334,8 @@ fun LekasDatePicker(initial: LocalDate, onDismiss: () -> Unit, onPick: (LocalDat
     )
     DatePickerDialog(
         onDismissRequest = onDismiss,
+        modifier = Modifier.border(1.dp, c.sheetBorder, DatePickerDefaults.shape),
+        colors = DatePickerDefaults.colors(containerColor = c.sheet),
         confirmButton = {
             TextButton(onClick = {
                 state.selectedDateMillis?.let { onPick(Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate()) }
@@ -249,7 +343,10 @@ fun LekasDatePicker(initial: LocalDate, onDismiss: () -> Unit, onPick: (LocalDat
             }) { Text(stringResource(R.string.ok), color = c.accent) }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel), color = c.ink2) } },
-    ) { DatePicker(state) }
+    ) {
+        DialogDimEffect()
+        DatePicker(state)
+    }
 }
 
 /** Dialog pilihan cakupan ala Google Calendar: hanya kejadian ini vs kejadian ini dan selanjutnya. */
@@ -262,8 +359,12 @@ fun RecurrenceScopeDialog(
     val c = Lekas.colors
     AlertDialog(
         onDismissRequest = onDismiss,
+        modifier = Modifier.border(1.dp, c.sheetBorder, AlertDialogDefaults.shape),
         containerColor = c.sheet,
-        title = { Text(title, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, color = c.ink) },
+        title = {
+            DialogDimEffect()
+            Text(title, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, color = c.ink)
+        },
         text = {
             Column(Modifier.fillMaxWidth()) {
                 Row(
