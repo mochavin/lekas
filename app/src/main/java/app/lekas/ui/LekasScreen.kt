@@ -130,6 +130,7 @@ fun LekasScreen(vm: MainViewModel, quickAddRequest: MutableState<Boolean>, openT
     }
 
     val doneToday = remember(done, today) { TaskLists.doneToday(done, today) }
+    val hasOverdue = remember(open, today, now) { open.any { TaskLists.isOverdue(it, today, now) } }
 
     Box(Modifier.fillMaxSize().background(c.bg)) {
         Column(Modifier.fillMaxSize().statusBarsPadding()) {
@@ -201,7 +202,7 @@ fun LekasScreen(vm: MainViewModel, quickAddRequest: MutableState<Boolean>, openT
                     }
                 }
             }
-            BottomNav(view) { view = it }
+            BottomNav(view, hasOverdue) { view = it }
         }
 
         val fabLift by animateDpAsState(if (snackbar.currentSnackbarData != null) 66.dp else 0.dp, tween(200), label = "fabLift")
@@ -299,7 +300,7 @@ private fun Empty(big: String, small: String) {
 }
 
 @Composable
-private fun BottomNav(view: ListView, onSelect: (ListView) -> Unit) {
+private fun BottomNav(view: ListView, hasOverdue: Boolean, onSelect: (ListView) -> Unit) {
     val c = Lekas.colors
     Column(Modifier.fillMaxWidth().background(c.bg)) {
         HorizontalDivider(color = c.line)
@@ -308,7 +309,7 @@ private fun BottomNav(view: ListView, onSelect: (ListView) -> Unit) {
             horizontalArrangement = Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            NavItem(Icons.Outlined.Today, stringResource(R.string.view_today), view == ListView.Today) { onSelect(ListView.Today) }
+            NavItem(Icons.Outlined.Today, stringResource(R.string.view_today), view == ListView.Today, badge = hasOverdue && view != ListView.Today) { onSelect(ListView.Today) }
             NavItem(Icons.Outlined.CalendarMonth, stringResource(R.string.view_upcoming), view == ListView.Upcoming) { onSelect(ListView.Upcoming) }
             NavItem(Icons.Outlined.Inbox, stringResource(R.string.view_inbox), view == ListView.Inbox) { onSelect(ListView.Inbox) }
         }
@@ -316,7 +317,7 @@ private fun BottomNav(view: ListView, onSelect: (ListView) -> Unit) {
 }
 
 @Composable
-private fun NavItem(icon: ImageVector, label: String, on: Boolean, onClick: () -> Unit) {
+private fun NavItem(icon: ImageVector, label: String, on: Boolean, badge: Boolean = false, onClick: () -> Unit) {
     val c = Lekas.colors
     Column(
         Modifier.width(96.dp).clip(RoundedCornerShape(12.dp)).clickable(onClick = onClick).padding(vertical = 6.dp),
@@ -324,7 +325,17 @@ private fun NavItem(icon: ImageVector, label: String, on: Boolean, onClick: () -
     ) {
         val tint by animateColorAsState(if (on) c.ink else c.muted, tween(200), label = "navTint")
         val dot by animateFloatAsState(if (on) 1f else 0f, spring(dampingRatio = 0.6f), label = "navDot")
-        Icon(icon, label, tint = tint, modifier = Modifier.size(22.dp))
+        Box {
+            Icon(icon, label, tint = tint, modifier = Modifier.size(22.dp))
+            if (badge) {
+                Box(
+                    Modifier.align(Alignment.TopEnd)
+                        .size(6.dp)
+                        .clip(CircleShape)
+                        .background(c.over)
+                )
+            }
+        }
         Text(label, fontSize = 10.5.sp, color = tint, fontWeight = if (on) FontWeight.Medium else FontWeight.Normal)
         Box(
             Modifier.padding(top = 2.dp).size(4.dp).graphicsLayer { scaleX = dot; scaleY = dot; alpha = dot }
