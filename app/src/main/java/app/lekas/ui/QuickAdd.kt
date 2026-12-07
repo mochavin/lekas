@@ -12,8 +12,10 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.fadeOut
@@ -41,8 +43,16 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CalendarToday
 import androidx.compose.material.icons.outlined.Inbox
 import androidx.compose.material.icons.outlined.NotificationsNone
+import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.rounded.Repeat
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.AlertDialogDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TimePicker
+import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -67,12 +77,14 @@ import androidx.compose.ui.text.input.TransformedText
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import app.lekas.data.Repeat
 import app.lekas.data.Task
 import app.lekas.domain.Format
 import app.lekas.domain.QuickParser
 import app.lekas.ui.theme.Lekas
 import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.LocalTime
 
 /** Menyorot bagian teks yang dikenali parser (tanggal, jam, pengulangan). */
 private data class Highlight(val ranges: List<IntRange>, val fg: Color, val bg: Color) : VisualTransformation {
@@ -146,14 +158,20 @@ fun QuickAddContent(defaultDate: LocalDate?, defaultRemind: Int?, onAdd: (Task) 
     var remindOverride by remember { mutableStateOf<Int?>(null) }
     var remindTouched by remember { mutableStateOf(false) }
     var submitted by remember { mutableStateOf(false) }
-    // Tanggal yang dipilih manual lewat chip; menimpa hasil parser. Pair.first = sudah dipilih.
+    // Tanggal, jam, dan pengulangan yang dipilih manual lewat chip; menimpa hasil parser. Pair.first = sudah dipilih.
     var manualDate by remember { mutableStateOf<Pair<Boolean, LocalDate?>>(false to null) }
+    var manualTime by remember { mutableStateOf<Pair<Boolean, LocalTime?>>(false to null) }
+    var manualRepeat by remember { mutableStateOf<Pair<Boolean, Repeat?>>(false to null) }
     var dateMenu by remember { mutableStateOf(false) }
     var pickDate by remember { mutableStateOf(false) }
+    var pickTime by remember { mutableStateOf(false) }
+    var repeatMenu by remember { mutableStateOf(false) }
     val keyboard = LocalSoftwareKeyboardController.current
     val parsed = remember(value.text) { QuickParser.parse(value.text, LocalDateTime.now()) }
     val today = LocalDate.now()
     val date = if (manualDate.first) manualDate.second else parsed.date ?: defaultDate
+    val time = if (manualTime.first) manualTime.second else parsed.time
+    val repeat = if (manualRepeat.first) manualRepeat.second else parsed.repeat
     val remind = if (remindTouched) remindOverride else defaultRemind
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { focus.requestFocus() }
@@ -162,10 +180,11 @@ fun QuickAddContent(defaultDate: LocalDate?, defaultRemind: Int?, onAdd: (Task) 
         if (parsed.title.isBlank() || submitted) return
         submitted = true
         keyboard?.hide()
+        val effectiveDate = date ?: if (time != null || repeat != null) today else null
         onAdd(
             Task(
-                title = parsed.title, description = description.trim(), date = date, time = parsed.time, repeat = parsed.repeat,
-                remindMinutes = if (parsed.time != null) remind else null,
+                title = parsed.title, description = description.trim(), date = effectiveDate, time = time, repeat = repeat,
+                remindMinutes = if (time != null) remind else null,
             )
         )
     }
@@ -215,11 +234,11 @@ fun QuickAddContent(defaultDate: LocalDate?, defaultRemind: Int?, onAdd: (Task) 
                     date == null -> Chip(Icons.Outlined.Inbox, stringResource(R.string.view_inbox), c.ink2, Color.Transparent) { dateMenu = true }
                     isDefault -> Chip(
                         Icons.Outlined.CalendarToday,
-                        Format.dateLabel(date, parsed.time, today) + stringResource(R.string.qa_default),
+                        Format.dateLabel(date, null, today) + stringResource(R.string.qa_default),
                         c.ink2, Color.Transparent,
                     ) { dateMenu = true }
                     // Tanggal yang dikenali/dipilih: chip penuh warna aksen supaya jelas.
-                    else -> Chip(Icons.Outlined.CalendarToday, Format.dateLabel(date, parsed.time, today), c.bg, c.accent) { dateMenu = true }
+                    else -> Chip(Icons.Outlined.CalendarToday, Format.dateLabel(date, null, today), c.bg, c.accent) { dateMenu = true }
                 }
                 DateMenu(
                     expanded = dateMenu, today = today,
@@ -228,8 +247,37 @@ fun QuickAddContent(defaultDate: LocalDate?, defaultRemind: Int?, onAdd: (Task) 
                     onPickCustom = { dateMenu = false; pickDate = true },
                 )
             }
-            parsed.repeat?.let { Chip(Icons.Rounded.Repeat, Format.repeatLabel(it), c.ink2, Color.Transparent) }
-            if (parsed.time != null) Chip(Icons.Outlined.NotificationsNone, Format.remindLabel(remind), c.ink2, Color.Transparent) {
+            if (time != null) {
+                Chip(Icons.Outlined.Schedule, Format.hm(time), c.bg, c.accent) { pickTime = true }
+            } else {
+                Chip(Icons.Outlined.Schedule, stringResource(R.string.field_time), c.ink2, Color.Transparent) { pickTime = true }
+            }
+            if (repeat != null) {
+                Box {
+                    Chip(Icons.Rounded.Repeat, Format.repeatLabel(repeat), c.ink2, Color.Transparent) { repeatMenu = true }
+                    val baseDate = date ?: today
+                    val options = listOf(null, Repeat.Daily, Repeat.Weekdays, Repeat.Weekly(baseDate.dayOfWeek), Repeat.Monthly(baseDate.dayOfMonth))
+                    DropdownMenu(
+                        expanded = repeatMenu,
+                        onDismissRequest = { repeatMenu = false },
+                        containerColor = c.sheet,
+                        shadowElevation = 8.dp,
+                        border = BorderStroke(1.dp, c.sheetBorder),
+                    ) {
+                        options.forEach { opt ->
+                            DropdownMenuItem(
+                                text = { Text(Format.repeatLabel(opt), color = if (opt == repeat) c.accent else c.ink) },
+                                onClick = {
+                                    manualRepeat = true to opt
+                                    if (opt != null && date == null) manualDate = true to today
+                                    repeatMenu = false
+                                },
+                            )
+                        }
+                    }
+                }
+            }
+            if (time != null) Chip(Icons.Outlined.NotificationsNone, Format.remindLabel(remind), c.ink2, Color.Transparent) {
                 val opts = Format.REMIND_OPTIONS
                 remindOverride = opts[(opts.indexOf(remind) + 1) % opts.size]
                 remindTouched = true
@@ -238,6 +286,35 @@ fun QuickAddContent(defaultDate: LocalDate?, defaultRemind: Int?, onAdd: (Task) 
 
         if (pickDate) LekasDatePicker(date ?: today, onDismiss = { pickDate = false }) {
             manualDate = true to it; pickDate = false
+        }
+
+        if (pickTime) {
+            val initial = time ?: LocalTime.of(9, 0)
+            val state = rememberTimePickerState(initialHour = initial.hour, initialMinute = initial.minute, is24Hour = true)
+            AlertDialog(
+                onDismissRequest = { pickTime = false },
+                modifier = Modifier.border(1.dp, c.sheetBorder, AlertDialogDefaults.shape),
+                containerColor = c.sheet,
+                confirmButton = {
+                    TextButton(onClick = {
+                        manualTime = true to LocalTime.of(state.hour, state.minute)
+                        if (date == null) manualDate = true to today
+                        pickTime = false
+                    }) { Text(stringResource(R.string.ok), color = c.accent) }
+                },
+                dismissButton = {
+                    Row {
+                        if (time != null) TextButton(onClick = { manualTime = true to null; pickTime = false }) {
+                            Text(stringResource(R.string.no_time), color = c.ink2)
+                        }
+                        TextButton(onClick = { pickTime = false }) { Text(stringResource(R.string.cancel), color = c.ink2) }
+                    }
+                },
+                text = {
+                    DialogDimEffect()
+                    TimePicker(state)
+                },
+            )
         }
 
         Row(Modifier.fillMaxWidth().padding(top = 10.dp)) {
