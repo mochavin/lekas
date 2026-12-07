@@ -108,7 +108,7 @@ fun TaskRow(
     }
 
     Column(modifier) {
-        if (onSwipeRight != null && onSwipeLeft != null && !task.done) {
+        if ((onSwipeRight != null || onSwipeLeft != null) && !task.done) {
             val right by rememberUpdatedState(onSwipeRight)
             val left by rememberUpdatedState(onSwipeLeft)
             val state = rememberSwipeToDismissBoxState(positionalThreshold = { it * 0.35f })
@@ -117,13 +117,15 @@ fun TaskRow(
             }
             LaunchedEffect(state.currentValue) {
                 when (state.currentValue) {
-                    SwipeToDismissBoxValue.StartToEnd -> { right(); state.snapTo(SwipeToDismissBoxValue.Settled) }
-                    SwipeToDismissBoxValue.EndToStart -> { left(); state.snapTo(SwipeToDismissBoxValue.Settled) }
+                    SwipeToDismissBoxValue.StartToEnd -> { right?.invoke(); state.snapTo(SwipeToDismissBoxValue.Settled) }
+                    SwipeToDismissBoxValue.EndToStart -> { left?.invoke(); state.snapTo(SwipeToDismissBoxValue.Settled) }
                     SwipeToDismissBoxValue.Settled -> Unit
                 }
             }
             SwipeToDismissBox(
                 state = state,
+                enableDismissFromStartToEnd = onSwipeRight != null,
+                enableDismissFromEndToStart = onSwipeLeft != null,
                 backgroundContent = {
                     val toLeft = state.dismissDirection == SwipeToDismissBoxValue.EndToStart
                     Box(

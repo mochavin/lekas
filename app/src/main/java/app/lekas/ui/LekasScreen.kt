@@ -172,12 +172,13 @@ fun LekasScreen(vm: MainViewModel, quickAddRequest: MutableState<Boolean>, openT
                             ) { showReschedule = true }
                         }
                         items(s.tasks, key = { "t-${it.id}-${it.date ?: "none"}" }) { t ->
+                            val tomorrow = today.plusDays(1)
                             TaskRow(
                                 task = t, today = today, now = now, timeOnly = s.timeOnly,
                                 modifier = Modifier.animateItem(),
                                 onCheck = { if (t.done) vm.reopen(t.id) else vm.complete(t.id, t.date) },
                                 onClick = { editingId = t.id; editingDate = t.date?.toString() },
-                                onSwipeRight = { vm.moveTo(t.id, today.plusDays(1), t.date) },
+                                onSwipeRight = if (t.date == tomorrow) null else { { vm.moveTo(t.id, tomorrow, t.date) } },
                                 onSwipeLeft = {
                                     if (t.repeat != null) pendingDelete = t.id to t.date
                                     else vm.delete(t.id)
