@@ -28,6 +28,7 @@
     <string name="msg_rescheduled">Rescheduled</string>
     <string name="msg_moved">Moved to %s</string>
     <string name="msg_next">Next: %s</string>
+    <string name="msg_history_cleared">History cleared</string>
     <string name="rel_today">Today</string>
     <string name="rel_tomorrow">Tomorrow</string>
     <string name="rel_yesterday">Yesterday</string>

@@ -4,10 +4,12 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import app.lekas.LekasApp
+import app.lekas.R
 import app.lekas.data.RecurrenceScope
 import app.lekas.data.Settings
 import app.lekas.data.Task
 import app.lekas.data.Undo
+import app.lekas.domain.Strings
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -56,7 +58,12 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun moveTo(id: Long, date: LocalDate, occurrenceDate: LocalDate? = null) = withUndo { repo.moveTo(id, date, occurrenceDate) }
     fun rescheduleOverdue(to: LocalDate) = withUndo { repo.rescheduleOverdue(to) }
     fun undo(u: Undo) { viewModelScope.launch { repo.undo(u) } }
-    fun clearHistory() { viewModelScope.launch { repo.clearHistory() } }
+    fun clearHistory() {
+        viewModelScope.launch {
+            repo.clearHistory()
+            _messages.emit(Undo(emptyList(), message = Strings.get(R.string.msg_history_cleared)))
+        }
+    }
 
     fun updateSettings(block: (Settings) -> Settings) {
         viewModelScope.launch {

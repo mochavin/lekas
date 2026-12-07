@@ -27,6 +27,7 @@
     <string name="msg_rescheduled">Dijadwalkan ulang</string>
     <string name="msg_moved">Dipindah ke %s</string>
     <string name="msg_next">Berikutnya: %s</string>
+    <string name="msg_history_cleared">Riwayat dibersihkan</string>
     <string name="rel_today">Hari ini</string>
     <string name="rel_tomorrow">Besok</string>
     <string name="rel_yesterday">Kemarin</string>
