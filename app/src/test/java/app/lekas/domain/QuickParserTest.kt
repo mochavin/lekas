@@ -136,4 +136,41 @@ class QuickParserTest {
         assertEquals(Repeat.Monthly(27), repeat)
         assertEquals(d(11, 27), date)
     }
+
+    @Test fun ignoredKeywordStaysInTitle() {
+        val initial = p("review today")
+        assertEquals(listOf(7..11), initial.ranges)
+        val dismissed = QuickParser.parse("review today", now, ignored = initial.ranges)
+        assertEquals("review today", dismissed.title)
+        assertNull(dismissed.date)
+        assertEquals(emptyList<IntRange>(), dismissed.ranges)
+    }
+
+    @Test fun ignoredKeywordAllowsOtherKeyword() {
+        val text = "review today besok"
+        val dismissed = QuickParser.parse(text, now, ignored = listOf(7..11))
+        assertEquals("review today", dismissed.title)
+        assertEquals(d(11, 28), dismissed.date)
+        assertEquals(listOf(13..17), dismissed.ranges)
+    }
+
+    @Test fun adjustIgnoredShiftsAndDropsCorrectly() {
+        // Edit after ignored range keeps it intact
+        assertEquals(listOf(7..11), QuickParser.adjustIgnored("review today", "review today report", listOf(7..11)))
+        // Edit before ignored range shifts it
+        assertEquals(listOf(14..18), QuickParser.adjustIgnored("review today", "urgent review today", listOf(7..11)))
+        // Deleting before ignored range shifts left
+        assertEquals(listOf(0..4), QuickParser.adjustIgnored("review today", "today", listOf(7..11)))
+        // Editing inside ignored range drops it
+        assertEquals(emptyList<IntRange>(), QuickParser.adjustIgnored("review today", "review toda", listOf(7..11)))
+        assertEquals(emptyList<IntRange>(), QuickParser.adjustIgnored("review today", "", listOf(7..11)))
+    }
+
+    @Test fun backspaceDismissDetectsEndOfHighlight() {
+        val ranges = listOf(7..11)
+        assertEquals(7..11, QuickParser.backspaceDismissRange("review today", 12, "review toda", 11, ranges))
+        // Backspace elsewhere does not trigger dismiss
+        assertNull(QuickParser.backspaceDismissRange("review today ", 13, "review today", 12, ranges))
+        assertNull(QuickParser.backspaceDismissRange("review today", 6, "revie today", 5, ranges))
+    }
 }

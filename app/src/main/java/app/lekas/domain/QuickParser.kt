@@ -195,7 +195,11 @@ object QuickParser {
         },
     )
 
-    fun parse(text: String, now: LocalDateTime = LocalDateTime.now()): Parsed {
+    fun parse(
+        text: String,
+        now: LocalDateTime = LocalDateTime.now(),
+        ignored: List<IntRange> = emptyList(),
+    ): Parsed {
         val lower = text.lowercase(Locale.ROOT)
         val s = State()
         val ranges = mutableListOf<IntRange>()
@@ -208,7 +212,7 @@ object QuickParser {
                     Kind.TIME -> s.time != null
                     Kind.REPEAT -> s.repeat != null
                 }
-                if (taken || ranges.any { it.first <= r.last && r.first <= it.last }) continue
+                if (taken || ranges.any { it.first <= r.last && r.first <= it.last } || ignored.any { it.first <= r.last && r.first <= it.last }) continue
                 if (rule.apply(m, s, now)) ranges += r
             }
         }
@@ -234,5 +238,39 @@ object QuickParser {
             if (p < text.length) append(text, p, text.length)
         }.replace(Regex("\\s+"), " ").trim()
         return Parsed(title, s.date, s.time, s.repeat, sorted)
+    }
+
+    /** Menyesuaikan posisi [ignored] saat teks berubah; rentang yang ikut teredit dihapus dari daftar abaikan. */
+    fun adjustIgnored(oldText: String, newText: String, ignored: List<IntRange>): List<IntRange> {
+        if (ignored.isEmpty() || oldText == newText) return ignored
+        val minLen = minOf(oldText.length, newText.length)
+        var prefix = 0
+        while (prefix < minLen && oldText[prefix] == newText[prefix]) prefix++
+        var suffix = 0
+        while (suffix < minLen - prefix && oldText[oldText.length - 1 - suffix] == newText[newText.length - 1 - suffix]) suffix++
+        val oldEditStart = prefix
+        val oldEditEnd = oldText.length - suffix
+        val delta = newText.length - oldText.length
+        return ignored.mapNotNull { r ->
+            when {
+                oldEditStart >= r.last + 1 -> r
+                oldEditEnd <= r.first -> (r.first + delta)..(r.last + delta)
+                else -> null
+            }
+        }
+    }
+
+    /** Mengembalikan rentang sorotan yang baru saja disentuh Backspace di ujung kanannya, jika ada. */
+    fun backspaceDismissRange(
+        oldText: String,
+        oldCursor: Int,
+        newText: String,
+        newCursor: Int,
+        ranges: List<IntRange>,
+    ): IntRange? {
+        if (newText.length != oldText.length - 1) return null
+        if (newCursor != oldCursor - 1 || newCursor !in oldText.indices) return null
+        if (oldText.removeRange(newCursor, newCursor + 1) != newText) return null
+        return ranges.firstOrNull { it.last == newCursor }
     }
 }

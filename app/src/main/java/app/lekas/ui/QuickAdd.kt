@@ -36,6 +36,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -58,15 +60,19 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -154,6 +160,8 @@ fun QuickAddSheet(defaultDate: LocalDate?, defaultRemind: Int?, onAdd: (Task) ->
 fun QuickAddContent(defaultDate: LocalDate?, defaultRemind: Int?, onAdd: (Task) -> Unit) {
     val c = Lekas.colors
     var value by remember { mutableStateOf(TextFieldValue("")) }
+    var ignored by remember { mutableStateOf<List<IntRange>>(emptyList()) }
+    var textLayout by remember { mutableStateOf<TextLayoutResult?>(null) }
     var description by remember { mutableStateOf("") }
     var remindOverride by remember { mutableStateOf<Int?>(null) }
     var remindTouched by remember { mutableStateOf(false) }
@@ -167,7 +175,11 @@ fun QuickAddContent(defaultDate: LocalDate?, defaultRemind: Int?, onAdd: (Task) 
     var pickTime by remember { mutableStateOf(false) }
     var repeatMenu by remember { mutableStateOf(false) }
     val keyboard = LocalSoftwareKeyboardController.current
-    val parsed = remember(value.text) { QuickParser.parse(value.text, LocalDateTime.now()) }
+    val parsed = remember(value.text, ignored) { QuickParser.parse(value.text, LocalDateTime.now(), ignored) }
+    val currentRanges by rememberUpdatedState(parsed.ranges)
+    fun dismissRange(r: IntRange) {
+        if (r !in ignored) ignored = ignored + r
+    }
     val today = LocalDate.now()
     val date = if (manualDate.first) manualDate.second else parsed.date ?: defaultDate
     val time = if (manualTime.first) manualTime.second else parsed.time
@@ -192,14 +204,69 @@ fun QuickAddContent(defaultDate: LocalDate?, defaultRemind: Int?, onAdd: (Task) 
     Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(top = 6.dp, bottom = 14.dp)) {
         BasicTextField(
             value = value,
-            onValueChange = { value = it },
+            onValueChange = { next ->
+                if (next.text != value.text) {
+                    val dismissed = if (value.selection.collapsed && next.selection.collapsed) {
+                        QuickParser.backspaceDismissRange(
+                            value.text, value.selection.start,
+                            next.text, next.selection.start,
+                            parsed.ranges,
+                        )
+                    } else null
+                    if (dismissed != null) {
+                        dismissRange(dismissed)
+                        value = value.copy(composition = null)
+                    } else {
+                        ignored = QuickParser.adjustIgnored(value.text, next.text, ignored)
+                        value = next
+                    }
+                } else {
+                    if (next.selection.collapsed && next.selection != value.selection) {
+                        val pos = next.selection.start
+                        val hit = parsed.ranges.firstOrNull { r ->
+                            pos in r.first..r.last || (pos == r.last + 1 && value.selection.start !in r.first..(r.last + 1))
+                        }
+                        if (hit != null) dismissRange(hit)
+                    }
+                    value = next
+                }
+            },
+            onTextLayout = { textLayout = it },
             singleLine = true,
             textStyle = TextStyle(fontSize = 17.sp, color = c.ink),
             cursorBrush = SolidColor(c.accent),
             visualTransformation = Highlight(parsed.ranges, c.bg, c.accent),
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
             keyboardActions = KeyboardActions(onDone = { submit() }),
-            modifier = Modifier.fillMaxWidth().focusRequester(focus).padding(top = 8.dp, bottom = 2.dp),
+            modifier = Modifier.fillMaxWidth().focusRequester(focus)
+                .padding(top = 8.dp, bottom = 2.dp)
+                .pointerInput(Unit) {
+                    awaitEachGesture {
+                        val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                        val downPos = down.position
+                        var moved = false
+                        var upPos = downPos
+                        while (true) {
+                            val event = awaitPointerEvent(PointerEventPass.Initial)
+                            val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                            if ((change.position - downPos).getDistance() > viewConfiguration.touchSlop) moved = true
+                            if (!change.pressed) {
+                                upPos = change.position
+                                break
+                            }
+                        }
+                        val layout = textLayout
+                        if (!moved && layout != null && !layout.didOverflowWidth) {
+                            val hit = currentRanges.firstOrNull { r ->
+                                if (r.last >= layout.layoutInput.text.length) return@firstOrNull false
+                                val startBox = layout.getBoundingBox(r.first)
+                                val endBox = layout.getBoundingBox(r.last)
+                                upPos.x in startBox.left..endBox.right && upPos.y in startBox.top..endBox.bottom
+                            }
+                            if (hit != null) dismissRange(hit)
+                        }
+                    }
+                },
             decorationBox = { inner ->
                 Box {
                     if (value.text.isEmpty()) Text(stringResource(R.string.qa_placeholder), fontSize = 17.sp, color = c.muted)
