@@ -57,13 +57,20 @@ object Notifications {
         )
 
     @SuppressLint("MissingPermission")
-    fun showReminder(context: Context, task: Task) {
+    fun showReminder(context: Context, task: Task, isDeadline: Boolean = false) {
         if (!allowed(context)) return
         val today = LocalDate.now()
-        val meta = listOfNotNull(
-            Format.dateLabel(task.date, task.time, today).ifEmpty { null },
-            task.repeat?.let(Format::repeatLabel),
-        ).joinToString(" · ")
+        val meta = if (isDeadline && task.deadlineDate != null) {
+            listOfNotNull(
+                context.getString(R.string.notif_deadline_prefix, Format.deadlineLabel(task.deadlineDate, task.deadlineTime, today)),
+            ).joinToString(" · ")
+        } else {
+            listOfNotNull(
+                Format.dateLabel(task.date, task.time, today).ifEmpty { null },
+                task.deadlineDate?.let { context.getString(R.string.notif_deadline_prefix, Format.deadlineLabel(it, task.deadlineTime, today)) },
+                task.repeat?.let(Format::repeatLabel),
+            ).joinToString(" · ")
+        }
         val desc = task.description.trim()
         val collapsed = listOfNotNull(meta.ifEmpty { null }, Format.descriptionPreview(desc).ifEmpty { null }).joinToString(" · ")
         val builder = NotificationCompat.Builder(context, CHANNEL_REMINDERS)
@@ -88,18 +95,25 @@ object Notifications {
     fun showSummary(context: Context, open: List<Task>, taskOrder: List<TaskGroup> = TaskGroup.DEFAULT) {
         if (!allowed(context)) return
         val today = LocalDate.now()
-        val overdue = open.count { it.date != null && it.date < today }
-        val todays = open.filter { it.date == today }.sortedWith(TaskLists.comparator(taskOrder))
+        val overdue = open.count { TaskLists.isOverdueDay(it, today) }
+        val todays = open.filter { !TaskLists.isOverdueDay(it, today) && (it.date == today || TaskLists.isDeadlineDueToday(it, today)) }
+            .sortedWith(TaskLists.comparator(taskOrder))
+        val dueCount = todays.count { TaskLists.isDeadlineDueToday(it, today) }
         if (todays.isEmpty() && overdue == 0) return
         val title = buildString {
             append(
                 if (todays.isEmpty()) context.getString(R.string.summary_none)
                 else context.resources.getQuantityString(R.plurals.summary_tasks, todays.size, todays.size)
             )
+            if (dueCount > 0) append(context.getString(R.string.summary_deadlines, dueCount))
             if (overdue > 0) append(context.getString(R.string.summary_overdue, overdue))
         }
         val style = NotificationCompat.InboxStyle()
-        todays.take(6).forEach { t -> style.addLine(listOfNotNull(t.time?.let(Format::hm), t.title).joinToString("  ")) }
+        todays.take(6).forEach { t ->
+            val timePart = t.time?.let(Format::hm)
+            val dlPart = if (TaskLists.isDeadlineDueToday(t, today)) "⚑ ${Format.deadlineLabel(t.deadlineDate, t.deadlineTime, today)}" else null
+            style.addLine(listOfNotNull(timePart, t.title, dlPart).joinToString("  "))
+        }
         val n = NotificationCompat.Builder(context, CHANNEL_SUMMARY)
             .setSmallIcon(R.drawable.ic_notif)
             .setContentTitle(title)

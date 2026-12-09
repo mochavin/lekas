@@ -8,11 +8,13 @@ import app.lekas.data.Settings
 import app.lekas.data.Task
 import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.LocalTime
 import java.time.ZoneId
 
-/** Menjadwalkan alarm untuk pengingat tugas dan ringkasan pagi. */
+/** Menjadwalkan alarm untuk pengingat tugas, tenggat, dan ringkasan pagi. */
 object ReminderScheduler {
     const val ACTION_REMIND = "app.lekas.REMIND"
+    const val ACTION_DEADLINE_REMIND = "app.lekas.DEADLINE_REMIND"
     const val ACTION_SNOOZE_FIRE = "app.lekas.SNOOZE_FIRE"
     const val ACTION_DONE = "app.lekas.DONE"
     const val ACTION_SNOOZE = "app.lekas.SNOOZE"
@@ -37,17 +39,43 @@ object ReminderScheduler {
             .atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
     }
 
-    fun schedule(context: Context, task: Task) {
+    fun deadlineTriggerAt(
+        task: Task,
+        defaultRemindMinutes: Int? = null,
+        morningTime: LocalTime = LocalTime.of(8, 0),
+    ): Long? {
+        if (task.done || task.repeat != null) return null
+        val dlDate = task.deadlineDate ?: return null
+        val dt = if (task.deadlineTime != null) {
+            val minutes = (task.remindMinutes ?: defaultRemindMinutes ?: 0).toLong()
+            LocalDateTime.of(dlDate, task.deadlineTime).minusMinutes(minutes)
+        } else {
+            LocalDateTime.of(dlDate.minusDays(1), morningTime)
+        }
+        return dt.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
+    }
+
+    fun schedule(
+        context: Context,
+        task: Task,
+        defaultRemindMinutes: Int? = null,
+        morningTime: LocalTime = LocalTime.of(8, 0),
+    ) {
         val p = pending(context, ACTION_REMIND, task.id)
+        val pDl = pending(context, ACTION_DEADLINE_REMIND, task.id)
         am(context).cancel(p)
+        am(context).cancel(pDl)
         if (task.done) Notifications.cancel(context, task.id)
-        val at = triggerAt(task) ?: return
-        if (at <= System.currentTimeMillis()) return
-        setExact(context, at, p)
+        val now = System.currentTimeMillis()
+        val at = triggerAt(task)
+        if (at != null && at > now) setExact(context, at, p)
+        val dlAt = deadlineTriggerAt(task, defaultRemindMinutes, morningTime)
+        if (dlAt != null && dlAt > now && dlAt != at) setExact(context, dlAt, pDl)
     }
 
     fun cancel(context: Context, id: Long) {
         am(context).cancel(pending(context, ACTION_REMIND, id))
+        am(context).cancel(pending(context, ACTION_DEADLINE_REMIND, id))
         am(context).cancel(pending(context, ACTION_SNOOZE_FIRE, id))
         Notifications.cancel(context, id)
     }
@@ -66,7 +94,8 @@ object ReminderScheduler {
         setExact(context, at.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli(), p)
     }
 
-    fun rescheduleAll(context: Context, open: List<Task>) = open.forEach { schedule(context, it) }
+    fun rescheduleAll(context: Context, open: List<Task>, settings: Settings = Settings()) =
+        open.forEach { schedule(context, it, settings.defaultRemind, settings.morningTime) }
 
     private fun setExact(context: Context, at: Long, p: PendingIntent) {
         val am = am(context)

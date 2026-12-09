@@ -144,8 +144,10 @@
     <string name="channel_summary">Morning summary</string>
     <string name="notif_done">Done</string>
     <string name="notif_snooze">Snooze 10 min</string>
+    <string name="notif_deadline_prefix">Deadline: %s</string>
     <string name="summary_none">No tasks today</string>
     <string name="summary_overdue">" · %d overdue"</string>
+    <string name="summary_deadlines">" · %d due"</string>
     <plurals name="sub_scheduled">
         <item quantity="one">%d scheduled task</item>
         <item quantity="other">%d scheduled tasks</item>

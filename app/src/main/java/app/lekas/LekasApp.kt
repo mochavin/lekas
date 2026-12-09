@@ -40,7 +40,8 @@ class LekasApp : Application() {
         Notifications.ensureChannels(this)
 
         repo.listeners += { changed, removed ->
-            changed.forEach { ReminderScheduler.schedule(this, it) }
+            val s = settings.current()
+            changed.forEach { ReminderScheduler.schedule(this, it, s.defaultRemind, s.morningTime) }
             removed.forEach { ReminderScheduler.cancel(this, it) }
             refreshWidgets()
         }
@@ -53,8 +54,10 @@ class LekasApp : Application() {
         }
 
         appScope.launch {
-            settings.flow.map { it.morningSummary to it.morningTime }.distinctUntilChanged().collect {
-                ReminderScheduler.scheduleMorning(this@LekasApp, settings.current())
+            settings.flow.map { Triple(it.morningSummary, it.morningTime, it.defaultRemind) }.distinctUntilChanged().collect {
+                val s = settings.current()
+                ReminderScheduler.scheduleMorning(this@LekasApp, s)
+                ReminderScheduler.rescheduleAll(this@LekasApp, repo.openList(), s)
             }
         }
     }

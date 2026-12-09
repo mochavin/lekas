@@ -19,6 +19,10 @@ class ReminderReceiver : BroadcastReceiver() {
                         val t = id?.let { app.repo.get(it) }
                         if (t != null && !t.done) Notifications.showReminder(context, t)
                     }
+                    ReminderScheduler.ACTION_DEADLINE_REMIND -> {
+                        val t = id?.let { app.repo.get(it) }
+                        if (t != null && !t.done) Notifications.showReminder(context, t, isDeadline = true)
+                    }
                     ReminderScheduler.ACTION_DONE -> if (id != null) {
                         Notifications.cancel(context, id)
                         app.repo.complete(id)
@@ -44,8 +48,9 @@ class BootReceiver : BroadcastReceiver() {
         val pending = goAsync()
         app.appScope.launch {
             try {
-                ReminderScheduler.rescheduleAll(context, app.repo.openList())
-                ReminderScheduler.scheduleMorning(context, app.settings.current())
+                val s = app.settings.current()
+                ReminderScheduler.rescheduleAll(context, app.repo.openList(), s)
+                ReminderScheduler.scheduleMorning(context, s)
             } finally {
                 pending.finish()
             }

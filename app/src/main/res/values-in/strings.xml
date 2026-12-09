@@ -143,8 +143,10 @@
     <string name="channel_summary">Ringkasan pagi</string>
     <string name="notif_done">Selesai</string>
     <string name="notif_snooze">Tunda 10 mnt</string>
+    <string name="notif_deadline_prefix">Tenggat: %s</string>
     <string name="summary_none">Tidak ada tugas hari ini</string>
     <string name="summary_overdue">" · %d terlambat"</string>
+    <string name="summary_deadlines">" · %d tenggat"</string>
     <plurals name="sub_scheduled">
         <item quantity="other">%d tugas terjadwal</item>
     </plurals>
