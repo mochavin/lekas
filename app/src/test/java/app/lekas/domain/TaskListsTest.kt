@@ -3,6 +3,8 @@ package app.lekas.domain
 import app.lekas.data.Repeat
 import app.lekas.data.Task
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.DayOfWeek
 import java.time.LocalDate
@@ -133,5 +135,46 @@ class TaskListsTest {
             listOf(TaskGroup.RecurringTimed, TaskGroup.Timed, TaskGroup.Untimed, TaskGroup.RecurringUntimed),
             TaskGroup.decode("RecurringTimed,invalid,RecurringTimed"),
         )
+    }
+
+    @Test fun deadlineDateOnlySurfacesInTodayAtMinusOneDay() {
+        val dlToday = Task(id = 1, title = "dl-today", deadlineDate = today)
+        val dlTomorrow = Task(id = 2, title = "dl-tomorrow", deadlineDate = today.plusDays(1))
+        val dlInTwoDays = Task(id = 3, title = "dl-in-2d", deadlineDate = today.plusDays(2))
+
+        val titles = TaskLists.sections(ListView.Today, listOf(dlToday, dlTomorrow, dlInTwoDays), emptyList(), today)
+            .flatMap { it.tasks }.map { it.title }
+        assertEquals(listOf("dl-today", "dl-tomorrow"), titles)
+    }
+
+    @Test fun deadlineWithTimeSurfacesInTodayOnlyOnDueDate() {
+        val dlToday = Task(id = 1, title = "dl-today-timed", deadlineDate = today, deadlineTime = LocalTime.of(17, 0))
+        val dlTomorrow = Task(id = 2, title = "dl-tomorrow-timed", deadlineDate = today.plusDays(1), deadlineTime = LocalTime.of(17, 0))
+
+        val titles = TaskLists.sections(ListView.Today, listOf(dlToday, dlTomorrow), emptyList(), today)
+            .flatMap { it.tasks }.map { it.title }
+        assertEquals(listOf("dl-today-timed"), titles)
+    }
+
+    @Test fun deadlineOverdueAndDatePastDeadlineDetection() {
+        val now = LocalTime.of(14, 0)
+        val overdueTimed = Task(id = 1, title = "a", deadlineDate = today, deadlineTime = LocalTime.of(13, 0))
+        val upcomingTimed = Task(id = 2, title = "b", deadlineDate = today, deadlineTime = LocalTime.of(15, 0))
+        val pastDeadlineDate = Task(id = 3, title = "c", date = today.plusDays(2), deadlineDate = today.plusDays(1))
+
+        assertTrue(TaskLists.isDeadlineOverdue(overdueTimed, today, now))
+        assertTrue(TaskLists.isOverdue(overdueTimed, today, now))
+        assertFalse(TaskLists.isDeadlineOverdue(upcomingTimed, today, now))
+        assertTrue(TaskLists.isDatePastDeadline(pastDeadlineDate))
+    }
+
+    @Test fun deadlineOnlyTaskAppearsInUpcomingOnDeadlineDateAndInInbox() {
+        val dlOnly = Task(id = 1, title = "bayar pajak", deadlineDate = today.plusDays(3))
+        val upcoming = TaskLists.sections(ListView.Upcoming, listOf(dlOnly), emptyList(), today, days = 7)
+        val dayTasks = upcoming.first { it.key == "day-${today.plusDays(3)}" }.tasks
+        assertEquals(listOf("bayar pajak"), dayTasks.map { it.title })
+
+        val inbox = TaskLists.sections(ListView.Inbox, listOf(dlOnly), emptyList(), today)
+        assertEquals(listOf("bayar pajak"), inbox.flatMap { it.tasks }.map { it.title })
     }
 }

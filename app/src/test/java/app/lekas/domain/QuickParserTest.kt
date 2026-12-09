@@ -173,4 +173,54 @@ class QuickParserTest {
         assertNull(QuickParser.backspaceDismissRange("review today ", 13, "review today", 12, ranges))
         assertNull(QuickParser.backspaceDismissRange("review today", 6, "revie today", 5, ranges))
     }
+
+    @Test fun deadlineOnlyDateIndonesian() = p("bayar pajak sebelum 25 des").run {
+        assertEquals("bayar pajak", title)
+        assertNull(date)
+        assertNull(time)
+        assertEquals(d(12, 25), deadlineDate)
+        assertNull(deadlineTime)
+    }
+
+    @Test fun scheduledDateAndDeadlineWithTime() = p("revisi laporan besok dl senin 17:00").run {
+        assertEquals("revisi laporan", title)
+        assertEquals(d(11, 28), date)
+        assertNull(time)
+        assertEquals(d(11, 30), deadlineDate)
+        assertEquals(t(17, 0), deadlineTime)
+    }
+
+    @Test fun deadlineEnglishDueWithAmPm() = p("submit essay due tomorrow 5pm").run {
+        assertEquals("submit essay", title)
+        assertNull(date)
+        assertEquals(d(11, 28), deadlineDate)
+        assertEquals(t(17, 0), deadlineTime)
+    }
+
+    @Test fun deadlineTimeOnlyDefaultsToToday() = p("kumpul tugas dl 18:30").run {
+        assertEquals("kumpul tugas", title)
+        assertNull(date)
+        assertEquals(d(11, 27), deadlineDate)
+        assertEquals(t(18, 30), deadlineTime)
+    }
+
+    @Test fun deadlineTimeBeforeDate() = p("kirim berkas dl 17:00 besok").run {
+        assertEquals("kirim berkas", title)
+        assertNull(date)
+        assertEquals(d(11, 28), deadlineDate)
+        assertEquals(t(17, 0), deadlineTime)
+    }
+
+    @Test fun deadlineKeywordWithoutDateStaysInTitle() = p("beli kue by chef juna besok").run {
+        assertEquals("beli kue by chef juna", title)
+        assertEquals(d(11, 28), date)
+        assertNull(deadlineDate)
+        assertNull(deadlineTime)
+    }
+
+    @Test fun recurringTaskIgnoresDeadline() = p("gym every mon dl fri").run {
+        assertEquals(Repeat.Weekly(DayOfWeek.MONDAY), repeat)
+        assertNull(deadlineDate)
+        assertNull(deadlineTime)
+    }
 }
