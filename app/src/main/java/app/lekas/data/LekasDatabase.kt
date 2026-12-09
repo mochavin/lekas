@@ -8,7 +8,7 @@ import androidx.room.TypeConverters
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
-@Database(entities = [Task::class], version = 3, exportSchema = false)
+@Database(entities = [Task::class], version = 4, exportSchema = false)
 @TypeConverters(Converters::class)
 abstract class LekasDatabase : RoomDatabase() {
     abstract fun tasks(): TaskDao
@@ -27,11 +27,18 @@ abstract class LekasDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE tasks ADD COLUMN deadlineDate TEXT")
+                db.execSQL("ALTER TABLE tasks ADD COLUMN deadlineTime TEXT")
+            }
+        }
+
         @Volatile private var instance: LekasDatabase? = null
 
         fun get(context: Context): LekasDatabase = instance ?: synchronized(this) {
             instance ?: Room.databaseBuilder(context.applicationContext, LekasDatabase::class.java, "lekas.db")
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
                 .build().also { instance = it }
         }
     }

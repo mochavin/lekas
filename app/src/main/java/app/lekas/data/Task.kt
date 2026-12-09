@@ -59,6 +59,8 @@ data class Task(
     val description: String = "",
     val date: LocalDate? = null,
     val time: LocalTime? = null,
+    val deadlineDate: LocalDate? = null,
+    val deadlineTime: LocalTime? = null,
     val repeat: Repeat? = null,
     val repeatUntil: LocalDate? = null,
     val skipDates: Set<LocalDate> = emptySet(),

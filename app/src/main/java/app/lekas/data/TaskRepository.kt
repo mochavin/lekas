@@ -31,8 +31,14 @@ class TaskRepository(
     suspend fun openList(): List<Task> = dao.open()
     suspend fun doneList(): List<Task> = dao.done()
 
+    private fun sanitizeDeadline(task: Task): Task = when {
+        task.repeat != null || task.deadlineDate == null -> task.copy(deadlineDate = null, deadlineTime = null)
+        else -> task
+    }
+
     suspend fun add(task: Task): Task {
-        val saved = task.copy(id = dao.insert(task))
+        val clean = sanitizeDeadline(task)
+        val saved = clean.copy(id = dao.insert(clean))
         changed(listOf(saved))
         return saved
     }
@@ -42,10 +48,11 @@ class TaskRepository(
         occurrenceDate: LocalDate? = null,
         scope: RecurrenceScope = RecurrenceScope.THIS_AND_FOLLOWING,
     ): Undo? {
-        val old = dao.get(task.id) ?: return null
+        val clean = sanitizeDeadline(task)
+        val old = dao.get(clean.id) ?: return null
         if (old.repeat == null || old.date == null) {
-            dao.update(task)
-            changed(listOf(task))
+            dao.update(clean)
+            changed(listOf(clean))
             return Undo(listOf(old), message = Strings.get(R.string.msg_saved))
         }
         val target = occurrenceDate ?: old.date
