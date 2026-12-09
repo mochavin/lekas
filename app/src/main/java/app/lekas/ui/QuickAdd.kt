@@ -43,6 +43,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CalendarToday
+import androidx.compose.material.icons.outlined.Flag
 import androidx.compose.material.icons.outlined.Inbox
 import androidx.compose.material.icons.outlined.NotificationsNone
 import androidx.compose.material.icons.outlined.Schedule
@@ -166,13 +167,18 @@ fun QuickAddContent(defaultDate: LocalDate?, defaultRemind: Int?, onAdd: (Task) 
     var remindOverride by remember { mutableStateOf<Int?>(null) }
     var remindTouched by remember { mutableStateOf(false) }
     var submitted by remember { mutableStateOf(false) }
-    // Tanggal, jam, dan pengulangan yang dipilih manual lewat chip; menimpa hasil parser. Pair.first = sudah dipilih.
+    // Tanggal, jam, tenggat, dan pengulangan yang dipilih manual lewat chip; menimpa hasil parser. Pair.first = sudah dipilih.
     var manualDate by remember { mutableStateOf<Pair<Boolean, LocalDate?>>(false to null) }
     var manualTime by remember { mutableStateOf<Pair<Boolean, LocalTime?>>(false to null) }
+    var manualDeadlineDate by remember { mutableStateOf<Pair<Boolean, LocalDate?>>(false to null) }
+    var manualDeadlineTime by remember { mutableStateOf<Pair<Boolean, LocalTime?>>(false to null) }
     var manualRepeat by remember { mutableStateOf<Pair<Boolean, Repeat?>>(false to null) }
     var dateMenu by remember { mutableStateOf(false) }
     var pickDate by remember { mutableStateOf(false) }
     var pickTime by remember { mutableStateOf(false) }
+    var deadlineMenu by remember { mutableStateOf(false) }
+    var pickDeadlineDate by remember { mutableStateOf(false) }
+    var pickDeadlineTime by remember { mutableStateOf(false) }
     var repeatMenu by remember { mutableStateOf(false) }
     val keyboard = LocalSoftwareKeyboardController.current
     val parsed = remember(value.text, ignored) { QuickParser.parse(value.text, LocalDateTime.now(), ignored) }
@@ -181,9 +187,11 @@ fun QuickAddContent(defaultDate: LocalDate?, defaultRemind: Int?, onAdd: (Task) 
         if (r !in ignored) ignored = ignored + listOf(r)
     }
     val today = LocalDate.now()
-    val date = if (manualDate.first) manualDate.second else parsed.date ?: defaultDate
-    val time = if (manualTime.first) manualTime.second else parsed.time
     val repeat = if (manualRepeat.first) manualRepeat.second else parsed.repeat
+    val deadlineDate = if (repeat != null) null else if (manualDeadlineDate.first) manualDeadlineDate.second else parsed.deadlineDate
+    val deadlineTime = if (deadlineDate == null) null else if (manualDeadlineTime.first) manualDeadlineTime.second else parsed.deadlineTime
+    val date = if (manualDate.first) manualDate.second else parsed.date ?: if (deadlineDate != null) null else defaultDate
+    val time = if (manualTime.first) manualTime.second else parsed.time
     val remind = if (remindTouched) remindOverride else defaultRemind
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { focus.requestFocus() }
@@ -195,7 +203,13 @@ fun QuickAddContent(defaultDate: LocalDate?, defaultRemind: Int?, onAdd: (Task) 
         val effectiveDate = date ?: if (time != null || repeat != null) today else null
         onAdd(
             Task(
-                title = parsed.title, description = description.trim(), date = effectiveDate, time = time, repeat = repeat,
+                title = parsed.title,
+                description = description.trim(),
+                date = effectiveDate,
+                time = time,
+                deadlineDate = deadlineDate,
+                deadlineTime = deadlineTime,
+                repeat = repeat,
                 remindMinutes = if (time != null) remind else null,
             )
         )
@@ -319,6 +333,35 @@ fun QuickAddContent(defaultDate: LocalDate?, defaultRemind: Int?, onAdd: (Task) 
             } else {
                 Chip(Icons.Outlined.Schedule, stringResource(R.string.field_time), c.ink2, Color.Transparent) { pickTime = true }
             }
+            if (repeat == null) {
+                Box {
+                    if (deadlineDate != null) {
+                        val pastDl = date != null && (date > deadlineDate || (date == deadlineDate && time != null && deadlineTime != null && time > deadlineTime))
+                        Chip(
+                            Icons.Outlined.Flag,
+                            Format.dateLabel(deadlineDate, deadlineTime, today),
+                            c.bg,
+                            if (pastDl) c.over else c.accent,
+                        ) { deadlineMenu = true }
+                    } else {
+                        Chip(Icons.Outlined.Flag, stringResource(R.string.field_deadline), c.ink2, Color.Transparent) { deadlineMenu = true }
+                    }
+                    DeadlineMenu(
+                        expanded = deadlineMenu,
+                        today = today,
+                        hasDeadline = deadlineDate != null,
+                        deadlineTime = deadlineTime,
+                        onDismiss = { deadlineMenu = false },
+                        onPick = { picked ->
+                            manualDeadlineDate = true to picked
+                            if (picked == null) manualDeadlineTime = true to null
+                            deadlineMenu = false
+                        },
+                        onPickCustom = { deadlineMenu = false; pickDeadlineDate = true },
+                        onPickTime = { deadlineMenu = false; pickDeadlineTime = true },
+                    )
+                }
+            }
             if (repeat != null) {
                 Box {
                     Chip(Icons.Rounded.Repeat, Format.repeatLabel(repeat), c.ink2, Color.Transparent) { repeatMenu = true }
@@ -353,6 +396,39 @@ fun QuickAddContent(defaultDate: LocalDate?, defaultRemind: Int?, onAdd: (Task) 
 
         if (pickDate) LekasDatePicker(date ?: today, onDismiss = { pickDate = false }) {
             manualDate = true to it; pickDate = false
+        }
+
+        if (pickDeadlineDate) LekasDatePicker(deadlineDate ?: today, onDismiss = { pickDeadlineDate = false }) {
+            manualDeadlineDate = true to it; pickDeadlineDate = false
+        }
+
+        if (pickDeadlineTime) {
+            val initial = deadlineTime ?: LocalTime.of(17, 0)
+            val state = rememberTimePickerState(initialHour = initial.hour, initialMinute = initial.minute, is24Hour = true)
+            AlertDialog(
+                onDismissRequest = { pickDeadlineTime = false },
+                modifier = Modifier.border(1.dp, c.sheetBorder, AlertDialogDefaults.shape),
+                containerColor = c.sheet,
+                confirmButton = {
+                    TextButton(onClick = {
+                        manualDeadlineTime = true to LocalTime.of(state.hour, state.minute)
+                        if (deadlineDate == null) manualDeadlineDate = true to today
+                        pickDeadlineTime = false
+                    }) { Text(stringResource(R.string.ok), color = c.accent) }
+                },
+                dismissButton = {
+                    Row {
+                        if (deadlineTime != null) TextButton(onClick = { manualDeadlineTime = true to null; pickDeadlineTime = false }) {
+                            Text(stringResource(R.string.no_time), color = c.ink2)
+                        }
+                        TextButton(onClick = { pickDeadlineTime = false }) { Text(stringResource(R.string.cancel), color = c.ink2) }
+                    }
+                },
+                text = {
+                    DialogDimEffect()
+                    TimePicker(state)
+                },
+            )
         }
 
         if (pickTime) {

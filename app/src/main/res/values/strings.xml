@@ -27,6 +27,7 @@
     <string name="msg_reopened">Reopened</string>
     <string name="msg_rescheduled">Rescheduled</string>
     <string name="msg_moved">Moved to %s</string>
+    <string name="msg_moved_past_deadline">Moved to %s (past deadline)</string>
     <string name="msg_next">Next: %s</string>
     <string name="msg_history_cleared">History cleared</string>
     <string name="rel_today">Today</string>
@@ -69,10 +70,14 @@
     <string name="qa_default">" (default)"</string>
     <string name="no_date">No date</string>
     <string name="pick_date">Pick a date…</string>
+    <string name="pick_time">Pick a time…</string>
     <string name="next_week">Next week</string>
     <string name="field_title">Task name</string>
     <string name="field_date">Date</string>
     <string name="field_time">Time</string>
+    <string name="field_deadline">Deadline</string>
+    <string name="field_deadline_time">Deadline time</string>
+    <string name="no_deadline">No deadline</string>
     <string name="field_repeat">Repeat</string>
     <string name="field_reminder">Reminder</string>
     <string name="no_time">No time</string>

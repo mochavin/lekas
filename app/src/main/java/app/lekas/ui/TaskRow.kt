@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CalendarToday
+import androidx.compose.material.icons.outlined.Flag
 import androidx.compose.material.icons.outlined.NotificationsNone
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Repeat
@@ -153,18 +154,27 @@ private fun Meta(task: Task, today: LocalDate, now: LocalTime, timeOnly: Boolean
     val c = Lekas.colors
     if (task.done) {
         val at = task.doneAt?.let { Instant.ofEpochMilli(it).atZone(ZoneId.systemDefault()).toLocalTime() }
+        val dlDone = Format.deadlineLabel(task.deadlineDate, task.deadlineTime, today)
         Row(Modifier.padding(top = 3.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             if (at != null) MetaItem(Icons.Rounded.Check, stringResource(R.string.done_at, Format.hm(at)), c.muted)
             if (task.date != null) MetaItem(Icons.Outlined.CalendarToday, Format.dateLabel(task.date, task.time, today), c.muted)
+            if (dlDone.isNotEmpty()) MetaItem(Icons.Outlined.Flag, dlDone, c.muted)
         }
         return
     }
-    val label = Format.dateLabel(task.date, task.time, today, timeOnly)
+    val label = Format.dateLabel(task.date, task.time, today, timeOnly && task.date == today)
+    val dlLabel = Format.deadlineLabel(task.deadlineDate, task.deadlineTime, today)
     val hasRemind = task.time != null && task.remindMinutes != null
-    if (label.isEmpty() && task.repeat == null && !hasRemind) return
+    if (label.isEmpty() && dlLabel.isEmpty() && task.repeat == null && !hasRemind) return
+    val dateOverdue = task.date != null && (task.date < today || (task.date == today && task.time != null && task.time < now))
     val dateColor = when {
-        TaskLists.isOverdue(task, today, now) -> c.over
+        dateOverdue -> c.over
         task.date == today -> c.accent
+        else -> c.muted
+    }
+    val dlColor = when {
+        TaskLists.isDeadlineOverdue(task, today, now) || TaskLists.isDatePastDeadline(task) -> c.over
+        TaskLists.isDeadlineDueToday(task, today) -> c.accent
         else -> c.muted
     }
     Row(
@@ -173,6 +183,7 @@ private fun Meta(task: Task, today: LocalDate, now: LocalTime, timeOnly: Boolean
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (label.isNotEmpty()) MetaItem(Icons.Outlined.CalendarToday, label, dateColor)
+        if (dlLabel.isNotEmpty()) MetaItem(Icons.Outlined.Flag, dlLabel, dlColor)
         task.repeat?.let { MetaItem(Icons.Rounded.Repeat, if (timeOnly) "" else Format.repeatLabel(it), c.muted) }
         if (hasRemind) MetaItem(Icons.Outlined.NotificationsNone, Format.remindShort(task.remindMinutes!!), c.muted)
     }

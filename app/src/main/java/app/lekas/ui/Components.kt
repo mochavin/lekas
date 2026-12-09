@@ -7,6 +7,7 @@ import androidx.activity.enableEdgeToEdge
 import java.time.temporal.TemporalAdjusters
 import java.time.ZoneOffset
 import java.time.LocalDate
+import java.time.LocalTime
 import java.time.Instant
 import java.time.DayOfWeek
 import app.lekas.data.RecurrenceScope
@@ -29,6 +30,7 @@ import androidx.compose.material.icons.outlined.Today
 import androidx.compose.material.icons.outlined.DateRange
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Block
+import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
@@ -333,6 +335,38 @@ fun DateMenu(
         DateMenuItem(Icons.Outlined.DateRange, stringResource(R.string.next_week), Format.shortDate(nextMonday, today)) { onPick(nextMonday) }
         DateMenuItem(Icons.Outlined.CalendarMonth, stringResource(R.string.pick_date), "") { onPickCustom() }
         DateMenuItem(Icons.Outlined.Block, stringResource(R.string.no_date), "") { onPick(null) }
+    }
+}
+
+/** Menu pilihan tenggat cepat: Hari ini, Besok, Minggu depan, Pilih tanggal…, (opsional) Pilih jam…, Tanpa tenggat. */
+@Composable
+fun DeadlineMenu(
+    expanded: Boolean,
+    today: LocalDate,
+    hasDeadline: Boolean,
+    deadlineTime: LocalTime?,
+    onDismiss: () -> Unit,
+    onPick: (LocalDate?) -> Unit,
+    onPickCustom: () -> Unit,
+    onPickTime: () -> Unit,
+) {
+    val c = Lekas.colors
+    val nextMonday = today.with(TemporalAdjusters.next(DayOfWeek.MONDAY))
+    DropdownMenu(
+        expanded = expanded,
+        onDismissRequest = onDismiss,
+        containerColor = c.sheet,
+        shadowElevation = 8.dp,
+        border = BorderStroke(1.dp, c.sheetBorder),
+    ) {
+        DateMenuItem(Icons.Outlined.Today, stringResource(R.string.rel_today), Format.dayName(today.dayOfWeek)) { onPick(today) }
+        DateMenuItem(Icons.Outlined.WbSunny, stringResource(R.string.rel_tomorrow), Format.dayName(today.plusDays(1).dayOfWeek)) { onPick(today.plusDays(1)) }
+        DateMenuItem(Icons.Outlined.DateRange, stringResource(R.string.next_week), Format.shortDate(nextMonday, today)) { onPick(nextMonday) }
+        DateMenuItem(Icons.Outlined.CalendarMonth, stringResource(R.string.pick_date), "") { onPickCustom() }
+        if (hasDeadline) {
+            DateMenuItem(Icons.Outlined.Schedule, stringResource(R.string.pick_time), deadlineTime?.let(Format::hm).orEmpty()) { onPickTime() }
+        }
+        DateMenuItem(Icons.Outlined.Block, stringResource(R.string.no_deadline), "") { onPick(null) }
     }
 }
 

@@ -241,7 +241,9 @@ class TaskRepository(
 
     suspend fun moveTo(id: Long, date: LocalDate, occurrenceDate: LocalDate? = null): Undo? {
         val t = dao.get(id) ?: return null
-        val msg = Strings.get(R.string.msg_moved, Format.dateLabel(date, null, today()))
+        val dateStr = Format.dateLabel(date, null, today())
+        val pastDeadline = t.repeat == null && t.deadlineDate != null && date.isAfter(t.deadlineDate)
+        val msg = Strings.get(if (pastDeadline) R.string.msg_moved_past_deadline else R.string.msg_moved, dateStr)
         if (t.repeat != null && t.date != null) {
             val target = occurrenceDate ?: t.date
             if (target == date) return null

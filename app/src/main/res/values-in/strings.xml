@@ -26,6 +26,7 @@
     <string name="msg_reopened">Dibuka lagi</string>
     <string name="msg_rescheduled">Dijadwalkan ulang</string>
     <string name="msg_moved">Dipindah ke %s</string>
+    <string name="msg_moved_past_deadline">Dipindah ke %s (lewat tenggat)</string>
     <string name="msg_next">Berikutnya: %s</string>
     <string name="msg_history_cleared">Riwayat dibersihkan</string>
     <string name="rel_today">Hari ini</string>
@@ -68,10 +69,14 @@
     <string name="qa_default">" (bawaan)"</string>
     <string name="no_date">Tanpa tanggal</string>
     <string name="pick_date">Pilih tanggal…</string>
+    <string name="pick_time">Pilih jam…</string>
     <string name="next_week">Minggu depan</string>
     <string name="field_title">Nama tugas</string>
     <string name="field_date">Tanggal</string>
     <string name="field_time">Jam</string>
+    <string name="field_deadline">Tenggat</string>
+    <string name="field_deadline_time">Jam tenggat</string>
+    <string name="no_deadline">Tanpa tenggat</string>
     <string name="field_repeat">Ulangi</string>
     <string name="field_reminder">Pengingat</string>
     <string name="no_time">Tanpa jam</string>

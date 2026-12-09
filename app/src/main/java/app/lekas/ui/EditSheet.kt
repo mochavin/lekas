@@ -26,6 +26,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Notes
 import androidx.compose.material.icons.outlined.CalendarToday
 import androidx.compose.material.icons.outlined.EventBusy
+import androidx.compose.material.icons.outlined.Flag
 import androidx.compose.material.icons.outlined.NotificationsNone
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.rounded.Repeat
@@ -96,11 +97,15 @@ fun EditSheet(
     var description by remember(task.id, initialDate) { mutableStateOf(task.description) }
     var date by remember(task.id, initialDate) { mutableStateOf(initialDate) }
     var time by remember(task.id, initialDate) { mutableStateOf(task.time) }
+    var deadlineDate by remember(task.id, initialDate) { mutableStateOf(task.deadlineDate) }
+    var deadlineTime by remember(task.id, initialDate) { mutableStateOf(task.deadlineTime) }
     var repeat by remember(task.id, initialDate) { mutableStateOf(task.repeat) }
     var repeatUntil by remember(task.id, initialDate) { mutableStateOf(task.repeatUntil) }
     var remind by remember(task.id, initialDate) { mutableStateOf(task.remindMinutes) }
     var pickDate by remember { mutableStateOf(false) }
     var pickTime by remember { mutableStateOf(false) }
+    var pickDeadlineDate by remember { mutableStateOf(false) }
+    var pickDeadlineTime by remember { mutableStateOf(false) }
     var pickUntil by remember { mutableStateOf(false) }
     var pickDayOfMonth by remember { mutableStateOf(false) }
     var pendingSave by remember { mutableStateOf<Task?>(null) }
@@ -120,11 +125,15 @@ fun EditSheet(
     fun build(): Task {
         val d = date ?: if (time != null || repeat != null) today else null
         val until = if (repeat != null) repeatUntil else null
+        val dlDate = if (repeat == null) deadlineDate else null
+        val dlTime = if (dlDate != null) deadlineTime else null
         return task.copy(
             title = title.trim().ifEmpty { task.title },
             description = description.trim(),
             date = d,
             time = time,
+            deadlineDate = dlDate,
+            deadlineTime = dlTime,
             repeat = repeat,
             repeatUntil = until,
             remindMinutes = if (time != null) remind else null,
@@ -227,6 +236,21 @@ fun EditSheet(
                 FieldRow(Icons.Outlined.CalendarToday, stringResource(R.string.field_date), date?.let { Format.dateLabel(it, null, today) } ?: stringResource(R.string.no_date)) { pickDate = true }
                 FieldRow(Icons.Outlined.Schedule, stringResource(R.string.field_time), time?.let(Format::hm) ?: stringResource(R.string.no_time)) { pickTime = true }
 
+                if (repeat == null) {
+                    FieldRow(
+                        Icons.Outlined.Flag,
+                        stringResource(R.string.field_deadline),
+                        deadlineDate?.let { Format.dateLabel(it, null, today) } ?: stringResource(R.string.no_deadline),
+                    ) { pickDeadlineDate = true }
+                    if (deadlineDate != null) {
+                        FieldRow(
+                            Icons.Outlined.Schedule,
+                            stringResource(R.string.field_deadline_time),
+                            deadlineTime?.let(Format::hm) ?: stringResource(R.string.no_time),
+                        ) { pickDeadlineTime = true }
+                    }
+                }
+
                 val currentWeekly = (repeat as? Repeat.Weekly) ?: Repeat.Weekly((date ?: today).dayOfWeek)
                 val currentMonthly = (repeat as? Repeat.Monthly)?.let { Repeat.Monthly(it.dayOfMonth ?: (date ?: today).dayOfMonth) }
                     ?: Repeat.Monthly((date ?: today).dayOfMonth)
@@ -243,8 +267,13 @@ fun EditSheet(
                     labelOf = { Format.repeatLabel(it) },
                 ) { picked ->
                     repeat = picked
-                    if (picked != null && date == null) date = today
-                    if (picked == null) repeatUntil = null
+                    if (picked != null) {
+                        if (date == null) date = today
+                        deadlineDate = null
+                        deadlineTime = null
+                    } else {
+                        repeatUntil = null
+                    }
                 }
 
                 // Pemilih hari untuk mingguan (bisa pilih 1 atau lebih hari, misal Selasa & Kamis).
@@ -319,6 +348,65 @@ fun EditSheet(
             DialogDimEffect()
             DatePicker(state)
         }
+    }
+
+    if (pickDeadlineDate) {
+        val state = rememberDatePickerState(
+            initialSelectedDateMillis = (deadlineDate ?: date ?: today).atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
+        )
+        DatePickerDialog(
+            onDismissRequest = { pickDeadlineDate = false },
+            modifier = Modifier.border(1.dp, c.sheetBorder, DatePickerDefaults.shape),
+            colors = DatePickerDefaults.colors(containerColor = c.sheet),
+            confirmButton = {
+                TextButton(onClick = {
+                    state.selectedDateMillis?.let { deadlineDate = Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate() }
+                    pickDeadlineDate = false
+                }) { Text(stringResource(R.string.ok), color = c.accent) }
+            },
+            dismissButton = {
+                Row {
+                    if (deadlineDate != null) {
+                        TextButton(onClick = { deadlineDate = null; deadlineTime = null; pickDeadlineDate = false }) {
+                            Text(stringResource(R.string.no_deadline), color = c.ink2)
+                        }
+                    }
+                    TextButton(onClick = { pickDeadlineDate = false }) { Text(stringResource(R.string.cancel), color = c.ink2) }
+                }
+            },
+        ) {
+            DialogDimEffect()
+            DatePicker(state)
+        }
+    }
+
+    if (pickDeadlineTime) {
+        val initial = deadlineTime ?: LocalTime.of(17, 0)
+        val state = rememberTimePickerState(initialHour = initial.hour, initialMinute = initial.minute, is24Hour = true)
+        AlertDialog(
+            onDismissRequest = { pickDeadlineTime = false },
+            modifier = Modifier.border(1.dp, c.sheetBorder, AlertDialogDefaults.shape),
+            containerColor = c.sheet,
+            confirmButton = {
+                TextButton(onClick = {
+                    deadlineTime = LocalTime.of(state.hour, state.minute)
+                    if (deadlineDate == null) deadlineDate = date ?: today
+                    pickDeadlineTime = false
+                }) { Text(stringResource(R.string.ok), color = c.accent) }
+            },
+            dismissButton = {
+                Row {
+                    if (deadlineTime != null) TextButton(onClick = { deadlineTime = null; pickDeadlineTime = false }) {
+                        Text(stringResource(R.string.no_time), color = c.ink2)
+                    }
+                    TextButton(onClick = { pickDeadlineTime = false }) { Text(stringResource(R.string.cancel), color = c.ink2) }
+                }
+            },
+            text = {
+                DialogDimEffect()
+                TimePicker(state)
+            },
+        )
     }
 
     if (pickUntil) {

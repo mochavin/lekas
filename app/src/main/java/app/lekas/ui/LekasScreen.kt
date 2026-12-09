@@ -138,7 +138,7 @@ fun LekasScreen(vm: MainViewModel, quickAddRequest: MutableState<Boolean>, openT
                 title = stringResource(view.title),
                 subtitle = when (view) {
                     ListView.Today -> Format.longDate(today)
-                    ListView.Upcoming -> open.count { it.date != null }.let { pluralStringResource(R.plurals.sub_scheduled, it, it) }
+                    ListView.Upcoming -> open.count { it.date != null || it.deadlineDate != null }.let { pluralStringResource(R.plurals.sub_scheduled, it, it) }
                     ListView.Inbox -> open.count { it.date == null }.let { pluralStringResource(R.plurals.sub_inbox, it, it) }
                     ListView.Done -> pluralStringResource(R.plurals.sub_done, done.size, done.size)
                 },

@@ -245,12 +245,17 @@ private fun TaskRowW(item: WidgetItem.Item, checked: Boolean, c: WidgetColors, t
     val context = LocalContext.current
     val t = item.task
     val desc = Format.descriptionPreview(t.description)
-    val label = Format.dateLabel(t.date, t.time, today, item.timeOnly)
-    val meta = listOfNotNull(label.ifEmpty { null }, if (t.repeat != null) "↻" else null).joinToString("  ")
+    val label = Format.dateLabel(t.date, t.time, today, item.timeOnly && t.date == today)
+    val dlLabel = Format.deadlineLabel(t.deadlineDate, t.deadlineTime, today)
+    val meta = listOfNotNull(
+        label.ifEmpty { null },
+        if (dlLabel.isNotEmpty()) "⚑ $dlLabel" else null,
+        if (t.repeat != null) "↻" else null,
+    ).joinToString("  ")
     val metaColor = when {
         checked -> c.muted
-        TaskLists.isOverdue(t, today, now) -> c.over
-        t.date == today -> c.accent
+        TaskLists.isOverdue(t, today, now) || TaskLists.isDatePastDeadline(t) -> c.over
+        t.date == today || TaskLists.isDeadlineDueToday(t, today) -> c.accent
         else -> c.muted
     }
     Column(GlanceModifier.fillMaxWidth()) {
