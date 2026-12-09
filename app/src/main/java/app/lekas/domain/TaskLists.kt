@@ -59,22 +59,49 @@ object TaskLists {
     fun comparator(taskOrder: List<TaskGroup> = TaskGroup.DEFAULT): Comparator<Task> {
         val rank = TaskGroup.normalize(taskOrder).withIndex().associate { (i, g) -> g to i }
         return compareBy(
-            { it.date ?: LocalDate.MAX },
+            { it.date ?: it.deadlineDate ?: LocalDate.MAX },
             { rank[TaskGroup.of(it)] ?: Int.MAX_VALUE },
-            { it.time ?: LocalTime.MAX },
+            { it.time ?: it.deadlineTime ?: LocalTime.MAX },
             { it.createdAt },
         )
     }
 
     val order: Comparator<Task> = comparator()
 
-    fun isOverdue(t: Task, today: LocalDate, now: LocalTime): Boolean {
+    fun isDeadlineOverdue(t: Task, today: LocalDate, now: LocalTime): Boolean {
+        val dl = t.deadlineDate ?: return false
+        return dl < today || (dl == today && t.deadlineTime != null && t.deadlineTime < now)
+    }
+
+    fun isDatePastDeadline(t: Task): Boolean {
         val d = t.date ?: return false
-        return d < today || (d == today && t.time != null && t.time < now)
+        val dl = t.deadlineDate ?: return false
+        return d > dl || (d == dl && t.time != null && t.deadlineTime != null && t.time > t.deadlineTime)
+    }
+
+    fun isOverdueDay(t: Task, today: LocalDate): Boolean =
+        (t.date != null && t.date < today) || (t.deadlineDate != null && t.deadlineDate < today)
+
+    /**
+     * Tugas dengan tenggat muncul di Today pada hari H (H-0), kecuali tenggat tanpa jam
+     * yang mulai muncul sejak H-1 agar pengguna punya jeda waktu.
+     */
+    fun isDeadlineDueToday(t: Task, today: LocalDate): Boolean {
+        val dl = t.deadlineDate ?: return false
+        return if (t.deadlineTime == null) {
+            dl == today || dl == today.plusDays(1)
+        } else {
+            dl == today
+        }
+    }
+
+    fun isOverdue(t: Task, today: LocalDate, now: LocalTime): Boolean {
+        val dateOverdue = t.date != null && (t.date < today || (t.date == today && t.time != null && t.time < now))
+        return dateOverdue || isDeadlineOverdue(t, today, now)
     }
 
     private fun overdue(open: List<Task>, today: LocalDate, comp: Comparator<Task>): Section? =
-        open.filter { it.date != null && it.date < today }.sortedWith(comp)
+        open.filter { isOverdueDay(it, today) }.sortedWith(comp)
             .takeIf { it.isNotEmpty() }
             ?.let { Section("overdue", Strings.get(R.string.section_overdue), it, overdue = true, timeOnly = false) }
 
@@ -91,7 +118,7 @@ object TaskLists {
             ListView.Today -> buildList {
                 val over = overdue(open, today, comp)
                 over?.let(::add)
-                val td = open.filter { it.date == today }.sortedWith(comp)
+                val td = open.filter { !isOverdueDay(it, today) && (it.date == today || isDeadlineDueToday(it, today)) }.sortedWith(comp)
                 if (td.isNotEmpty()) add(Section("today", if (over != null) Format.dayHeader(today, today) else "", td))
             }
             ListView.Upcoming -> buildList {
@@ -99,11 +126,14 @@ object TaskLists {
                 val windowEnd = today.plusDays(days.toLong() - 1)
                 val byDay = mutableMapOf<LocalDate, MutableList<Task>>()
                 for (t in open) {
-                    if (t.date == null) continue
-                    for (occ in t.occurrencesUpTo(windowEnd)) {
-                        if (!occ.isBefore(today)) {
-                            byDay.getOrPut(occ) { mutableListOf() } += if (occ == t.date) t else t.copy(date = occ)
+                    if (t.date != null) {
+                        for (occ in t.occurrencesUpTo(windowEnd)) {
+                            if (!occ.isBefore(today)) {
+                                byDay.getOrPut(occ) { mutableListOf() } += if (occ == t.date) t else t.copy(date = occ)
+                            }
                         }
+                    } else if (t.deadlineDate != null && !t.deadlineDate.isBefore(today) && !t.deadlineDate.isAfter(windowEnd)) {
+                        byDay.getOrPut(t.deadlineDate) { mutableListOf() } += t
                     }
                 }
                 for (i in 0 until days) {
@@ -111,7 +141,11 @@ object TaskLists {
                     val items = byDay[d].orEmpty().sortedWith(comp)
                     add(Section("day-$d", Format.dayHeader(d, today), items, muted = items.isEmpty()))
                 }
-                val later = open.filter { it.date != null && it.date >= today.plusDays(days.toLong()) }.sortedWith(comp)
+                val laterStart = today.plusDays(days.toLong())
+                val later = open.filter {
+                    (it.date != null && it.date >= laterStart) ||
+                        (it.date == null && it.deadlineDate != null && it.deadlineDate >= laterStart)
+                }.sortedWith(comp)
                 if (later.isNotEmpty()) add(Section("later", Strings.get(R.string.section_later), later, timeOnly = false))
             }
             ListView.Inbox -> listOf(

@@ -40,6 +40,16 @@ object Format {
         return listOfNotNull(day.ifEmpty { null }, time?.let(::hm)).joinToString(" ")
     }
 
+    /** Label tenggat yang ramah dibaca: "Today 17:00", "Tomorrow", "2d overdue", "Friday", "12 Dec". */
+    fun deadlineLabel(date: LocalDate?, time: LocalTime?, today: LocalDate): String {
+        if (date == null) return ""
+        val n = ChronoUnit.DAYS.between(today, date)
+        if (n < -1L) {
+            return listOfNotNull(Strings.get(R.string.deadline_overdue_days, (-n).toInt()), time?.let(::hm)).joinToString(" ")
+        }
+        return dateLabel(date, time, today)
+    }
+
     /** "Friday, 27 Nov · Today" */
     fun dayHeader(d: LocalDate, today: LocalDate, withRelative: Boolean = true): String {
         val base = "${dayName(d.dayOfWeek)}, ${d.format(pattern("d MMM")).replace(".", "")}"

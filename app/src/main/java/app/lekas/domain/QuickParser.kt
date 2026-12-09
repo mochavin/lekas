@@ -22,6 +22,8 @@ data class Parsed(
     val time: LocalTime?,
     val repeat: Repeat?,
     val ranges: List<IntRange>,
+    val deadlineDate: LocalDate? = null,
+    val deadlineTime: LocalTime? = null,
 )
 
 /**
@@ -57,11 +59,15 @@ object QuickParser {
     /** Cocokkan sebagai kata utuh (tidak menempel huruf/angka lain), jadi "tomat" tidak dianggap "tom". */
     private fun word(p: String) = Regex("(?<![\\p{L}\\d])(?:$p)(?![\\p{L}\\d])")
 
+    private val DEADLINE_KW = word("dl|deadline|due|by|sebelum|maksimal|maks\\.?|paling\\s+lambat")
+
     private enum class Kind { DATE, TIME, REPEAT }
 
     private class State {
         var date: LocalDate? = null
         var time: LocalTime? = null
+        var deadlineDate: LocalDate? = null
+        var deadlineTime: LocalTime? = null
         var repeat: Repeat? = null
         var repeatDate: LocalDate? = null
         var weeklyFromDate = false
@@ -195,6 +201,70 @@ object QuickParser {
         },
     )
 
+    private fun parseDeadline(
+        lower: String,
+        now: LocalDateTime,
+        ranges: MutableList<IntRange>,
+        ignored: List<IntRange>,
+        s: State,
+    ) {
+        val dateRules = rules.filter { it.kind == Kind.DATE }
+        val timeRules = rules.filter { it.kind == Kind.TIME }
+
+        fun matchAt(ruleList: List<Rule>, pos: Int, tmp: State): IntRange? {
+            for (rule in ruleList) {
+                val m = rule.re.find(lower, pos) ?: continue
+                if (m.range.first != pos || m.range.isEmpty()) continue
+                val r = m.range
+                if (ranges.any { it.first <= r.last && r.first <= it.last } ||
+                    ignored.any { it.first <= r.last && r.first <= it.last }) continue
+                if (rule.apply(m, tmp, now)) return r
+            }
+            return null
+        }
+
+        fun skipSpaces(from: Int): Int {
+            var i = from
+            while (i < lower.length && lower[i].isWhitespace()) i++
+            return i
+        }
+
+        for (kw in DEADLINE_KW.findAll(lower)) {
+            val kr = kw.range
+            if (kr.isEmpty()) continue
+            if (ranges.any { it.first <= kr.last && kr.first <= it.last } ||
+                ignored.any { it.first <= kr.last && kr.first <= it.last }) continue
+            var pos = skipSpaces(kr.last + 1)
+            if (pos >= lower.length) continue
+            val tmp = State()
+            var end = -1
+            val dateRange = matchAt(dateRules, pos, tmp)
+            if (dateRange != null) {
+                end = dateRange.last
+                pos = skipSpaces(end + 1)
+            }
+            if (pos < lower.length && tmp.time == null) {
+                val timeRange = matchAt(timeRules, pos, tmp)
+                if (timeRange != null) {
+                    end = timeRange.last
+                    if (dateRange == null) {
+                        pos = skipSpaces(end + 1)
+                        if (pos < lower.length) {
+                            val afterDate = matchAt(dateRules, pos, tmp)
+                            if (afterDate != null) end = afterDate.last
+                        }
+                    }
+                }
+            }
+            if (tmp.date != null || tmp.time != null) {
+                s.deadlineDate = tmp.date ?: now.toLocalDate()
+                s.deadlineTime = tmp.time
+                ranges += kr.first..end
+                return
+            }
+        }
+    }
+
     fun parse(
         text: String,
         now: LocalDateTime = LocalDateTime.now(),
@@ -203,19 +273,26 @@ object QuickParser {
         val lower = text.lowercase(Locale.ROOT)
         val s = State()
         val ranges = mutableListOf<IntRange>()
-        for (rule in rules) {
-            for (m in rule.re.findAll(lower)) {
-                val r = m.range
-                if (r.isEmpty()) continue
-                val taken = when (rule.kind) {
-                    Kind.DATE -> s.date != null
-                    Kind.TIME -> s.time != null
-                    Kind.REPEAT -> s.repeat != null
+
+        fun applyRules(ruleList: List<Rule>) {
+            for (rule in ruleList) {
+                for (m in rule.re.findAll(lower)) {
+                    val r = m.range
+                    if (r.isEmpty()) continue
+                    val taken = when (rule.kind) {
+                        Kind.DATE -> s.date != null
+                        Kind.TIME -> s.time != null
+                        Kind.REPEAT -> s.repeat != null
+                    }
+                    if (taken || ranges.any { it.first <= r.last && r.first <= it.last } || ignored.any { it.first <= r.last && r.first <= it.last }) continue
+                    if (rule.apply(m, s, now)) ranges += r
                 }
-                if (taken || ranges.any { it.first <= r.last && r.first <= it.last } || ignored.any { it.first <= r.last && r.first <= it.last }) continue
-                if (rule.apply(m, s, now)) ranges += r
             }
         }
+
+        applyRules(rules.filter { it.kind == Kind.REPEAT })
+        if (s.repeat == null) parseDeadline(lower, now, ranges, ignored, s)
+        applyRules(rules.filter { it.kind != Kind.REPEAT })
         val today = now.toLocalDate()
         if (s.repeat != null && s.date == null) {
             s.date = s.repeatDate ?: if (s.repeat == Repeat.Weekdays) {
@@ -237,7 +314,7 @@ object QuickParser {
             }
             if (p < text.length) append(text, p, text.length)
         }.replace(Regex("\\s+"), " ").trim()
-        return Parsed(title, s.date, s.time, s.repeat, sorted)
+        return Parsed(title, s.date, s.time, s.repeat, sorted, s.deadlineDate, s.deadlineTime)
     }
 
     /** Menyesuaikan posisi [ignored] saat teks berubah; rentang yang ikut teredit dihapus dari daftar abaikan. */

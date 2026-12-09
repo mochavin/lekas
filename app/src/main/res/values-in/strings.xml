@@ -31,6 +31,7 @@
     <string name="rel_today">Hari ini</string>
     <string name="rel_tomorrow">Besok</string>
     <string name="rel_yesterday">Kemarin</string>
+    <string name="deadline_overdue_days">Lewat %dh</string>
     <string name="day_header_today">%s · Hari ini</string>
     <string name="day_header_tomorrow">%s · Besok</string>
     <string name="repeat_none">Tidak berulang</string>

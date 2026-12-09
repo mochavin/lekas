@@ -139,7 +139,7 @@ object CalendarGrid {
     ): Map<LocalDate, List<Task>> {
         val byDay = mutableMapOf<LocalDate, MutableList<Task>>()
         for (t in open) {
-            val due = t.date ?: continue
+            val due = t.date ?: t.deadlineDate ?: continue
             if (t.repeat == null) {
                 if (!due.isBefore(start) && !due.isAfter(end)) {
                     byDay.getOrPut(due) { mutableListOf() } += t

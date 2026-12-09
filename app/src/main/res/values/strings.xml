@@ -32,6 +32,7 @@
     <string name="rel_today">Today</string>
     <string name="rel_tomorrow">Tomorrow</string>
     <string name="rel_yesterday">Yesterday</string>
+    <string name="deadline_overdue_days">%dd overdue</string>
     <string name="day_header_today">%s · Today</string>
     <string name="day_header_tomorrow">%s · Tomorrow</string>
     <string name="repeat_none">Doesn\'t repeat</string>
