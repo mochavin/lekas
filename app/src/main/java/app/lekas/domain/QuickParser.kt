@@ -269,6 +269,8 @@ object QuickParser {
         text: String,
         now: LocalDateTime = LocalDateTime.now(),
         ignored: List<IntRange> = emptyList(),
+        baseDate: LocalDate? = null,
+        inferDate: Boolean = true,
     ): Parsed {
         val lower = text.lowercase(Locale.ROOT)
         val s = State()
@@ -295,15 +297,20 @@ object QuickParser {
         applyRules(rules.filter { it.kind != Kind.REPEAT })
         val today = now.toLocalDate()
         if (s.repeat != null && s.date == null) {
-            s.date = s.repeatDate ?: if (s.repeat == Repeat.Weekdays) {
-                var d = today
-                while (d.dayOfWeek == SATURDAY || d.dayOfWeek == SUNDAY) d = d.plusDays(1)
-                d
-            } else today
+            if (s.repeatDate != null) {
+                s.date = s.repeatDate
+            } else if (inferDate) {
+                s.date = if (s.repeat == Repeat.Weekdays) {
+                    var d = today
+                    while (d.dayOfWeek == SATURDAY || d.dayOfWeek == SUNDAY) d = d.plusDays(1)
+                    d
+                } else today
+            }
         }
-        if (s.weeklyFromDate) s.repeat = Repeat.Weekly(s.date!!.dayOfWeek)
-        if (s.monthlyFromDate) s.repeat = Repeat.Monthly(s.date!!.dayOfMonth)
-        if (s.time != null && s.date == null) s.date = today
+        val anchorDate = s.date ?: baseDate ?: today
+        if (s.weeklyFromDate) s.repeat = Repeat.Weekly(anchorDate.dayOfWeek)
+        if (s.monthlyFromDate) s.repeat = Repeat.Monthly(anchorDate.dayOfMonth)
+        if (inferDate && s.time != null && s.date == null) s.date = today
 
         val sorted = ranges.sortedBy { it.first }
         val title = buildString {

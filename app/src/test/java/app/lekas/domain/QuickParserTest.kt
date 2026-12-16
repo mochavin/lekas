@@ -223,4 +223,49 @@ class QuickParserTest {
         assertNull(deadlineDate)
         assertNull(deadlineTime)
     }
+
+    @Test fun editModeTimeOnlyDoesNotOverwriteDate() {
+        val res = QuickParser.parse("rapat jam 3 sore", now, baseDate = d(12, 25), inferDate = false)
+        assertEquals("rapat", res.title)
+        assertNull(res.date)
+        assertEquals(t(15), res.time)
+    }
+
+    @Test fun editModeGenericWeeklyUsesBaseDate() {
+        // 2026-12-01 adalah Selasa
+        val res = QuickParser.parse("review mingguan", now, baseDate = d(12, 1), inferDate = false)
+        assertEquals("review", res.title)
+        assertNull(res.date)
+        assertEquals(Repeat.Weekly(DayOfWeek.TUESDAY), res.repeat)
+    }
+
+    @Test fun editModeGenericMonthlyUsesBaseDate() {
+        val res = QuickParser.parse("bayar wifi bulanan", now, baseDate = d(12, 15), inferDate = false)
+        assertEquals("bayar wifi", res.title)
+        assertNull(res.date)
+        assertEquals(Repeat.Monthly(15), res.repeat)
+    }
+
+    @Test fun editModeSpecificRepeatSetsDate() {
+        val res = QuickParser.parse("gym setiap senin", now, baseDate = d(12, 15), inferDate = false)
+        assertEquals("gym", res.title)
+        assertEquals(d(11, 30), res.date)
+        assertEquals(Repeat.Weekly(DayOfWeek.MONDAY), res.repeat)
+    }
+
+    @Test fun editModeInitialTitleKeywordsIgnoredUntilEdited() {
+        val initialTitle = "Meeting Jumat"
+        val initialIgnored = QuickParser.parse(initialTitle, now, baseDate = d(12, 1), inferDate = false).ranges
+        val unchanged = QuickParser.parse(initialTitle, now, ignored = initialIgnored, baseDate = d(12, 1), inferDate = false)
+        assertEquals("Meeting Jumat", unchanged.title)
+        assertNull(unchanged.date)
+        assertEquals(emptyList<IntRange>(), unchanged.ranges)
+
+        val appended = "$initialTitle besok jam 3 sore"
+        val adjusted = QuickParser.adjustIgnored(initialTitle, appended, initialIgnored)
+        val edited = QuickParser.parse(appended, now, ignored = adjusted, baseDate = d(12, 1), inferDate = false)
+        assertEquals("Meeting Jumat", edited.title)
+        assertEquals(d(11, 28), edited.date)
+        assertEquals(t(15), edited.time)
+    }
 }

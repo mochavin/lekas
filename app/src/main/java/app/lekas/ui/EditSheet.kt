@@ -19,6 +19,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -44,34 +46,42 @@ import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.lekas.data.RecurrenceScope
 import app.lekas.data.Repeat
 import app.lekas.data.Task
 import app.lekas.domain.Format
+import app.lekas.domain.QuickParser
 import app.lekas.domain.Strings
 import app.lekas.ui.theme.Lekas
 import kotlinx.coroutines.launch
 import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
+import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.ZoneOffset
 import java.time.format.TextStyle as JavaTextStyle
@@ -93,7 +103,13 @@ fun EditSheet(
     val isRecurringOriginal = task.repeat != null
     val isPrimaryOccurrence = initialDate == task.date
 
-    var title by remember(task.id, initialDate) { mutableStateOf(task.title) }
+    val parsedNow = remember(task.id, initialDate) { LocalDateTime.now() }
+    var titleValue by remember(task.id, initialDate) { mutableStateOf(TextFieldValue(task.title)) }
+    // Abaikan kata kunci yang sudah ada di judul awal agar tidak menimpa jadwal lama secara tak sengaja.
+    var ignored by remember(task.id, initialDate) {
+        mutableStateOf(QuickParser.parse(task.title, parsedNow, baseDate = initialDate, inferDate = false).ranges)
+    }
+    var textLayout by remember { mutableStateOf<TextLayoutResult?>(null) }
     var description by remember(task.id, initialDate) { mutableStateOf(task.description) }
     var date by remember(task.id, initialDate) { mutableStateOf(initialDate) }
     var time by remember(task.id, initialDate) { mutableStateOf(task.time) }
@@ -102,6 +118,12 @@ fun EditSheet(
     var repeat by remember(task.id, initialDate) { mutableStateOf(task.repeat) }
     var repeatUntil by remember(task.id, initialDate) { mutableStateOf(task.repeatUntil) }
     var remind by remember(task.id, initialDate) { mutableStateOf(task.remindMinutes) }
+    var remindTouched by remember(task.id, initialDate) { mutableStateOf(false) }
+    var ignoreParsedDate by remember(task.id, initialDate) { mutableStateOf(false) }
+    var ignoreParsedTime by remember(task.id, initialDate) { mutableStateOf(false) }
+    var ignoreParsedDeadlineDate by remember(task.id, initialDate) { mutableStateOf(false) }
+    var ignoreParsedDeadlineTime by remember(task.id, initialDate) { mutableStateOf(false) }
+    var ignoreParsedRepeat by remember(task.id, initialDate) { mutableStateOf(false) }
     var pickDate by remember { mutableStateOf(false) }
     var pickTime by remember { mutableStateOf(false) }
     var pickDeadlineDate by remember { mutableStateOf(false) }
@@ -111,6 +133,27 @@ fun EditSheet(
     var pendingSave by remember { mutableStateOf<Task?>(null) }
     var pendingDelete by remember { mutableStateOf(false) }
     var sheetDismissedForPrompt by remember { mutableStateOf(false) }
+
+    val parsed = remember(titleValue.text, ignored, date) {
+        QuickParser.parse(titleValue.text, LocalDateTime.now(), ignored, baseDate = date, inferDate = false)
+    }
+    val currentRanges by rememberUpdatedState(parsed.ranges)
+    fun dismissRange(r: IntRange) {
+        if (r !in ignored) ignored = ignored + listOf(r)
+    }
+    LaunchedEffect(parsed.date) { ignoreParsedDate = false }
+    LaunchedEffect(parsed.time) { ignoreParsedTime = false }
+    LaunchedEffect(parsed.deadlineDate) { ignoreParsedDeadlineDate = false }
+    LaunchedEffect(parsed.deadlineTime) { ignoreParsedDeadlineTime = false }
+    LaunchedEffect(parsed.repeat) { ignoreParsedRepeat = false }
+
+    val effectiveRepeat = if (!ignoreParsedRepeat && parsed.repeat != null) parsed.repeat else repeat
+    val effectiveDeadlineDate = if (effectiveRepeat != null) null else if (!ignoreParsedDeadlineDate && parsed.deadlineDate != null) parsed.deadlineDate else deadlineDate
+    val effectiveDeadlineTime = if (effectiveDeadlineDate == null) null else if (!ignoreParsedDeadlineTime && parsed.deadlineTime != null) parsed.deadlineTime else deadlineTime
+    val effectiveDate = if (!ignoreParsedDate && parsed.date != null) parsed.date else date
+    val effectiveTime = if (!ignoreParsedTime && parsed.time != null) parsed.time else time
+    val shownDate = effectiveDate ?: if (effectiveTime != null || effectiveRepeat != null) today else null
+    val effectiveRemind = if (effectiveTime != null && time == null && remind == null && !remindTouched) defaultRemind else remind
 
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val scope = rememberCoroutineScope()
@@ -123,20 +166,20 @@ fun EditSheet(
     }
 
     fun build(): Task {
-        val d = date ?: if (time != null || repeat != null) today else null
-        val until = if (repeat != null) repeatUntil else null
-        val dlDate = if (repeat == null) deadlineDate else null
-        val dlTime = if (dlDate != null) deadlineTime else null
+        val finalTitle = parsed.title.trim().ifEmpty { task.title }
+        val until = if (effectiveRepeat != null) repeatUntil else null
+        val dlDate = if (effectiveRepeat == null) effectiveDeadlineDate else null
+        val dlTime = if (dlDate != null) effectiveDeadlineTime else null
         return task.copy(
-            title = title.trim().ifEmpty { task.title },
+            title = finalTitle,
             description = description.trim(),
-            date = d,
-            time = time,
+            date = shownDate,
+            time = effectiveTime,
             deadlineDate = dlDate,
             deadlineTime = dlTime,
-            repeat = repeat,
+            repeat = effectiveRepeat,
             repeatUntil = until,
-            remindMinutes = if (time != null) remind else null,
+            remindMinutes = if (effectiveTime != null) effectiveRemind else null,
         )
     }
 
@@ -168,15 +211,70 @@ fun EditSheet(
                     .padding(bottom = 16.dp)
             ) {
                 BasicTextField(
-                    value = title,
-                    onValueChange = { title = it },
+                    value = titleValue,
+                    onValueChange = { next ->
+                        if (next.text != titleValue.text) {
+                            val dismissed = if (titleValue.selection.collapsed && next.selection.collapsed) {
+                                QuickParser.backspaceDismissRange(
+                                    titleValue.text, titleValue.selection.start,
+                                    next.text, next.selection.start,
+                                    parsed.ranges,
+                                )
+                            } else null
+                            if (dismissed != null) {
+                                dismissRange(dismissed)
+                                titleValue = titleValue.copy(composition = null)
+                            } else {
+                                ignored = QuickParser.adjustIgnored(titleValue.text, next.text, ignored)
+                                titleValue = next
+                            }
+                        } else {
+                            if (next.selection.collapsed && next.selection != titleValue.selection) {
+                                val pos = next.selection.start
+                                val hit = parsed.ranges.firstOrNull { r ->
+                                    pos in r.first..r.last || (pos == r.last + 1 && titleValue.selection.start !in r.first..(r.last + 1))
+                                }
+                                if (hit != null) dismissRange(hit)
+                            }
+                            titleValue = next
+                        }
+                    },
+                    onTextLayout = { textLayout = it },
                     textStyle = TextStyle(fontSize = 19.sp, fontWeight = FontWeight.Medium, color = c.ink),
                     cursorBrush = SolidColor(c.accent),
+                    visualTransformation = Highlight(parsed.ranges, c.bg, c.accent),
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 2.dp),
+                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 2.dp)
+                        .pointerInput(Unit) {
+                            awaitEachGesture {
+                                val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                                val downPos = down.position
+                                var moved = false
+                                var upPos = downPos
+                                while (true) {
+                                    val event = awaitPointerEvent(PointerEventPass.Initial)
+                                    val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                                    if ((change.position - downPos).getDistance() > viewConfiguration.touchSlop) moved = true
+                                    if (!change.pressed) {
+                                        upPos = change.position
+                                        break
+                                    }
+                                }
+                                val layout = textLayout
+                                if (!moved && layout != null) {
+                                    val offset = layout.getOffsetForPosition(upPos)
+                                    val hit = currentRanges.firstOrNull { r ->
+                                        offset in r.first..r.last &&
+                                            r.last < layout.layoutInput.text.length &&
+                                            layout.getBoundingBox(offset).contains(upPos)
+                                    }
+                                    if (hit != null) dismissRange(hit)
+                                }
+                            }
+                        },
                     decorationBox = { inner ->
                         Box {
-                            if (title.isEmpty()) Text(
+                            if (titleValue.text.isEmpty()) Text(
                                 stringResource(R.string.field_title),
                                 fontSize = 19.sp,
                                 fontWeight = FontWeight.Medium,
@@ -186,6 +284,40 @@ fun EditSheet(
                         }
                     },
                 )
+                // Pratinjau hasil parsing tepat di bawah judul agar tetap terlihat saat keyboard terbuka.
+                val parsedDateActive = !ignoreParsedDate && parsed.date != null
+                val parsedTimeActive = !ignoreParsedTime && parsed.time != null
+                val parsedDeadlineActive = effectiveRepeat == null && (
+                    (!ignoreParsedDeadlineDate && parsed.deadlineDate != null) ||
+                        (!ignoreParsedDeadlineTime && parsed.deadlineTime != null)
+                    )
+                val parsedRepeatActive = !ignoreParsedRepeat && parsed.repeat != null
+                if (parsedDateActive || parsedTimeActive || parsedDeadlineActive || parsedRepeatActive) {
+                    FlowRow(
+                        Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        if (parsedDateActive) {
+                            Chip(Icons.Outlined.CalendarToday, Format.dateLabel(parsed.date!!, null, today), c.bg, c.accent) { pickDate = true }
+                        }
+                        if (parsedTimeActive) {
+                            Chip(Icons.Outlined.Schedule, Format.hm(parsed.time!!), c.bg, c.accent) { pickTime = true }
+                        }
+                        if (parsedDeadlineActive && effectiveDeadlineDate != null) {
+                            val pastDl = shownDate != null && (shownDate > effectiveDeadlineDate || (shownDate == effectiveDeadlineDate && effectiveTime != null && effectiveDeadlineTime != null && effectiveTime > effectiveDeadlineTime))
+                            Chip(
+                                Icons.Outlined.Flag,
+                                Format.dateLabel(effectiveDeadlineDate, effectiveDeadlineTime, today),
+                                c.bg,
+                                if (pastDl) c.over else c.accent,
+                            ) { pickDeadlineDate = true }
+                        }
+                        if (parsedRepeatActive) {
+                            Chip(Icons.Rounded.Repeat, Format.repeatLabel(parsed.repeat), c.bg, c.accent)
+                        }
+                    }
+                }
                 Row(
                     Modifier.fillMaxWidth().padding(top = 2.dp, bottom = 10.dp),
                     verticalAlignment = Alignment.Top,
@@ -229,34 +361,37 @@ fun EditSheet(
                         today.plusDays(1) to stringResource(R.string.rel_tomorrow),
                         nextMonday to stringResource(R.string.next_week),
                     ).forEach { (d, label) ->
-                        val on = date == d
-                        Chip(null, label, if (on) c.bg else c.ink2, if (on) c.accent else Color.Transparent) { date = d }
+                        val on = shownDate == d
+                        Chip(null, label, if (on) c.bg else c.ink2, if (on) c.accent else Color.Transparent) {
+                            date = d
+                            ignoreParsedDate = true
+                        }
                     }
                 }
-                FieldRow(Icons.Outlined.CalendarToday, stringResource(R.string.field_date), date?.let { Format.dateLabel(it, null, today) } ?: stringResource(R.string.no_date)) { pickDate = true }
-                FieldRow(Icons.Outlined.Schedule, stringResource(R.string.field_time), time?.let(Format::hm) ?: stringResource(R.string.no_time)) { pickTime = true }
+                FieldRow(Icons.Outlined.CalendarToday, stringResource(R.string.field_date), shownDate?.let { Format.dateLabel(it, null, today) } ?: stringResource(R.string.no_date)) { pickDate = true }
+                FieldRow(Icons.Outlined.Schedule, stringResource(R.string.field_time), effectiveTime?.let(Format::hm) ?: stringResource(R.string.no_time)) { pickTime = true }
 
-                if (repeat == null) {
+                if (effectiveRepeat == null) {
                     FieldRow(
                         Icons.Outlined.Flag,
                         stringResource(R.string.field_deadline),
-                        deadlineDate?.let { Format.dateLabel(it, null, today) } ?: stringResource(R.string.no_deadline),
+                        effectiveDeadlineDate?.let { Format.dateLabel(it, null, today) } ?: stringResource(R.string.no_deadline),
                     ) { pickDeadlineDate = true }
-                    if (deadlineDate != null) {
+                    if (effectiveDeadlineDate != null) {
                         FieldRow(
                             Icons.Outlined.Schedule,
                             stringResource(R.string.field_deadline_time),
-                            deadlineTime?.let(Format::hm) ?: stringResource(R.string.no_time),
+                            effectiveDeadlineTime?.let(Format::hm) ?: stringResource(R.string.no_time),
                         ) { pickDeadlineTime = true }
                     }
                 }
 
-                val currentWeekly = (repeat as? Repeat.Weekly) ?: Repeat.Weekly((date ?: today).dayOfWeek)
-                val currentMonthly = (repeat as? Repeat.Monthly)?.let { Repeat.Monthly(it.dayOfMonth ?: (date ?: today).dayOfMonth) }
-                    ?: Repeat.Monthly((date ?: today).dayOfMonth)
+                val currentWeekly = (effectiveRepeat as? Repeat.Weekly) ?: Repeat.Weekly((shownDate ?: today).dayOfWeek)
+                val currentMonthly = (effectiveRepeat as? Repeat.Monthly)?.let { Repeat.Monthly(it.dayOfMonth ?: (shownDate ?: today).dayOfMonth) }
+                    ?: Repeat.Monthly((shownDate ?: today).dayOfMonth)
                 ChoiceRow(
                     Icons.Rounded.Repeat, stringResource(R.string.field_repeat),
-                    value = repeat?.let {
+                    value = effectiveRepeat?.let {
                         when (it) {
                             is Repeat.Weekly -> currentWeekly
                             is Repeat.Monthly -> currentMonthly
@@ -267,25 +402,32 @@ fun EditSheet(
                     labelOf = { Format.repeatLabel(it) },
                 ) { picked ->
                     repeat = picked
+                    ignoreParsedRepeat = true
                     if (picked != null) {
-                        if (date == null) date = today
+                        if (shownDate == null) {
+                            date = today
+                            ignoreParsedDate = true
+                        }
                         deadlineDate = null
                         deadlineTime = null
+                        ignoreParsedDeadlineDate = true
+                        ignoreParsedDeadlineTime = true
                     } else {
                         repeatUntil = null
                     }
                 }
 
                 // Pemilih hari untuk mingguan (bisa pilih 1 atau lebih hari, misal Selasa & Kamis).
-                (repeat as? Repeat.Weekly)?.let { weekly ->
+                (effectiveRepeat as? Repeat.Weekly)?.let { weekly ->
                     WeekdayPickerRow(weekly.days) { nextDays ->
                         repeat = Repeat.Weekly(nextDays)
+                        ignoreParsedRepeat = true
                     }
                 }
 
                 // Pemilih tanggal untuk bulanan (1..31).
-                (repeat as? Repeat.Monthly)?.let { monthly ->
-                    val dom = monthly.dayOfMonth ?: (date ?: today).dayOfMonth
+                (effectiveRepeat as? Repeat.Monthly)?.let { monthly ->
+                    val dom = monthly.dayOfMonth ?: (shownDate ?: today).dayOfMonth
                     FieldRow(
                         null,
                         stringResource(R.string.repeat_day_of_month),
@@ -293,7 +435,7 @@ fun EditSheet(
                     ) { pickDayOfMonth = true }
                 }
 
-                if (repeat != null) {
+                if (effectiveRepeat != null) {
                     FieldRow(
                         Icons.Outlined.EventBusy,
                         stringResource(R.string.field_repeat_until),
@@ -303,22 +445,33 @@ fun EditSheet(
 
                 ChoiceRow(
                     Icons.Outlined.NotificationsNone, stringResource(R.string.field_reminder),
-                    value = if (time == null) null else remind,
+                    value = if (effectiveTime == null) null else effectiveRemind,
                     options = Format.REMIND_OPTIONS,
-                    labelOf = { if (time == null) Strings.get(R.string.set_time_first) else Format.remindLabel(it) },
-                    enabled = time != null,
-                ) { remind = it }
+                    labelOf = { if (effectiveTime == null) Strings.get(R.string.set_time_first) else Format.remindLabel(it) },
+                    enabled = effectiveTime != null,
+                ) {
+                    remind = it
+                    remindTouched = true
+                }
 
                 Row(Modifier.fillMaxWidth().padding(top = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                     TextButton(onClick = {
                         if (isRecurringOriginal) pendingDelete = true
                         else close { onDelete(RecurrenceScope.THIS_AND_FOLLOWING) }
                     }) { Text(stringResource(R.string.delete), color = c.over) }
-                    if (date != null || time != null) TextButton(onClick = { date = null; time = null; repeat = null; repeatUntil = null }) {
+                    if (shownDate != null || effectiveTime != null) TextButton(onClick = {
+                        date = null
+                        time = null
+                        repeat = null
+                        repeatUntil = null
+                        ignoreParsedDate = true
+                        ignoreParsedTime = true
+                        ignoreParsedRepeat = true
+                    }) {
                         Text(stringResource(R.string.no_date), color = c.ink2)
                     }
                     Spacer(Modifier.weight(1f))
-                    PrimaryButton(stringResource(R.string.save), enabled = title.isNotBlank()) {
+                    PrimaryButton(stringResource(R.string.save), enabled = parsed.title.isNotBlank()) {
                         val updated = build()
                         if (updated == initialDisplayed) close(onDismiss)
                         else if (needsSaveScope(updated)) pendingSave = updated
@@ -331,7 +484,7 @@ fun EditSheet(
 
     if (pickDate) {
         val state = rememberDatePickerState(
-            initialSelectedDateMillis = (date ?: today).atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
+            initialSelectedDateMillis = (shownDate ?: today).atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
         )
         DatePickerDialog(
             onDismissRequest = { pickDate = false },
@@ -339,7 +492,10 @@ fun EditSheet(
             colors = DatePickerDefaults.colors(containerColor = c.sheet),
             confirmButton = {
                 TextButton(onClick = {
-                    state.selectedDateMillis?.let { date = Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate() }
+                    state.selectedDateMillis?.let {
+                        date = Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate()
+                        ignoreParsedDate = true
+                    }
                     pickDate = false
                 }) { Text(stringResource(R.string.ok), color = c.accent) }
             },
@@ -352,7 +508,7 @@ fun EditSheet(
 
     if (pickDeadlineDate) {
         val state = rememberDatePickerState(
-            initialSelectedDateMillis = (deadlineDate ?: date ?: today).atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
+            initialSelectedDateMillis = (effectiveDeadlineDate ?: shownDate ?: today).atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
         )
         DatePickerDialog(
             onDismissRequest = { pickDeadlineDate = false },
@@ -360,14 +516,23 @@ fun EditSheet(
             colors = DatePickerDefaults.colors(containerColor = c.sheet),
             confirmButton = {
                 TextButton(onClick = {
-                    state.selectedDateMillis?.let { deadlineDate = Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate() }
+                    state.selectedDateMillis?.let {
+                        deadlineDate = Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate()
+                        ignoreParsedDeadlineDate = true
+                    }
                     pickDeadlineDate = false
                 }) { Text(stringResource(R.string.ok), color = c.accent) }
             },
             dismissButton = {
                 Row {
-                    if (deadlineDate != null) {
-                        TextButton(onClick = { deadlineDate = null; deadlineTime = null; pickDeadlineDate = false }) {
+                    if (effectiveDeadlineDate != null) {
+                        TextButton(onClick = {
+                            deadlineDate = null
+                            deadlineTime = null
+                            ignoreParsedDeadlineDate = true
+                            ignoreParsedDeadlineTime = true
+                            pickDeadlineDate = false
+                        }) {
                             Text(stringResource(R.string.no_deadline), color = c.ink2)
                         }
                     }
@@ -381,7 +546,7 @@ fun EditSheet(
     }
 
     if (pickDeadlineTime) {
-        val initial = deadlineTime ?: LocalTime.of(17, 0)
+        val initial = effectiveDeadlineTime ?: LocalTime.of(17, 0)
         val state = rememberTimePickerState(initialHour = initial.hour, initialMinute = initial.minute, is24Hour = true)
         AlertDialog(
             onDismissRequest = { pickDeadlineTime = false },
@@ -390,13 +555,21 @@ fun EditSheet(
             confirmButton = {
                 TextButton(onClick = {
                     deadlineTime = LocalTime.of(state.hour, state.minute)
-                    if (deadlineDate == null) deadlineDate = date ?: today
+                    ignoreParsedDeadlineTime = true
+                    if (effectiveDeadlineDate == null) {
+                        deadlineDate = shownDate ?: today
+                        ignoreParsedDeadlineDate = true
+                    }
                     pickDeadlineTime = false
                 }) { Text(stringResource(R.string.ok), color = c.accent) }
             },
             dismissButton = {
                 Row {
-                    if (deadlineTime != null) TextButton(onClick = { deadlineTime = null; pickDeadlineTime = false }) {
+                    if (effectiveDeadlineTime != null) TextButton(onClick = {
+                        deadlineTime = null
+                        ignoreParsedDeadlineTime = true
+                        pickDeadlineTime = false
+                    }) {
                         Text(stringResource(R.string.no_time), color = c.ink2)
                     }
                     TextButton(onClick = { pickDeadlineTime = false }) { Text(stringResource(R.string.cancel), color = c.ink2) }
@@ -411,7 +584,7 @@ fun EditSheet(
 
     if (pickUntil) {
         val state = rememberDatePickerState(
-            initialSelectedDateMillis = (repeatUntil ?: (date ?: today).plusMonths(1)).atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
+            initialSelectedDateMillis = (repeatUntil ?: (shownDate ?: today).plusMonths(1)).atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
         )
         DatePickerDialog(
             onDismissRequest = { pickUntil = false },
@@ -440,11 +613,12 @@ fun EditSheet(
     }
 
     if (pickDayOfMonth) {
-        val current = (repeat as? Repeat.Monthly)?.dayOfMonth ?: (date ?: today).dayOfMonth
+        val current = (effectiveRepeat as? Repeat.Monthly)?.dayOfMonth ?: (shownDate ?: today).dayOfMonth
         DayOfMonthDialog(
             selected = current,
             onPick = { d ->
                 repeat = Repeat.Monthly(d)
+                ignoreParsedRepeat = true
                 pickDayOfMonth = false
             },
             onDismiss = { pickDayOfMonth = false },
@@ -452,7 +626,7 @@ fun EditSheet(
     }
 
     if (pickTime) {
-        val initial = time ?: LocalTime.of(9, 0)
+        val initial = effectiveTime ?: LocalTime.of(9, 0)
         val state = rememberTimePickerState(initialHour = initial.hour, initialMinute = initial.minute, is24Hour = true)
         AlertDialog(
             onDismissRequest = { pickTime = false },
@@ -460,15 +634,23 @@ fun EditSheet(
             containerColor = c.sheet,
             confirmButton = {
                 TextButton(onClick = {
-                    if (time == null && remind == null) remind = defaultRemind
+                    if (effectiveTime == null && remind == null && !remindTouched) remind = defaultRemind
                     time = LocalTime.of(state.hour, state.minute)
-                    if (date == null) date = today
+                    ignoreParsedTime = true
+                    if (shownDate == null) {
+                        date = today
+                        ignoreParsedDate = true
+                    }
                     pickTime = false
                 }) { Text(stringResource(R.string.ok), color = c.accent) }
             },
             dismissButton = {
                 Row {
-                    if (time != null) TextButton(onClick = { time = null; pickTime = false }) { Text(stringResource(R.string.no_time), color = c.ink2) }
+                    if (effectiveTime != null) TextButton(onClick = {
+                        time = null
+                        ignoreParsedTime = true
+                        pickTime = false
+                    }) { Text(stringResource(R.string.no_time), color = c.ink2) }
                     TextButton(onClick = { pickTime = false }) { Text(stringResource(R.string.cancel), color = c.ink2) }
                 }
             },

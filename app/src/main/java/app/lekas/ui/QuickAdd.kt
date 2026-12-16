@@ -94,7 +94,7 @@ import java.time.LocalDateTime
 import java.time.LocalTime
 
 /** Menyorot bagian teks yang dikenali parser (tanggal, jam, pengulangan). */
-private data class Highlight(val ranges: List<IntRange>, val fg: Color, val bg: Color) : VisualTransformation {
+internal data class Highlight(val ranges: List<IntRange>, val fg: Color, val bg: Color) : VisualTransformation {
     override fun filter(text: AnnotatedString): TransformedText {
         val b = AnnotatedString.Builder(text)
         ranges.forEach { r ->
